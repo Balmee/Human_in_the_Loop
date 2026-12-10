@@ -1,0 +1,135 @@
+{
+  "held_out_session": {
+    "paired": 37,
+    "reviewer_bat_first": 13,
+    "reviewer_pad_first": 24,
+    "predictions_without_usable_label": 0,
+    "labels_without_prediction": 0,
+    "settings": {
+      "full_058": {
+        "correct": 4,
+        "wrong": 8,
+        "uncertain": 3,
+        "missing_prediction": 22,
+        "reviewer_bat_first_with_prediction": 0,
+        "bat_first_called_pad": 0,
+        "bat_first_called_pad_rate": null,
+        "bat_first_called_pad_ids": []
+      },
+      "full_065": {
+        "correct": 3,
+        "wrong": 5,
+        "uncertain": 7,
+        "missing_prediction": 22,
+        "reviewer_bat_first_with_prediction": 0,
+        "bat_first_called_pad": 0,
+        "bat_first_called_pad_rate": null,
+        "bat_first_called_pad_ids": []
+      },
+      "reduced_065": {
+        "correct": 4,
+        "wrong": 6,
+        "uncertain": 5,
+        "missing_prediction": 22,
+        "reviewer_bat_first_with_prediction": 0,
+        "bat_first_called_pad": 0,
+        "bat_first_called_pad_rate": null,
+        "bat_first_called_pad_ids": []
+      },
+      "full_058_trajectory_gate": {
+        "correct": 3,
+        "wrong": 8,
+        "uncertain": 4,
+        "missing_prediction": 22,
+        "reviewer_bat_first_with_prediction": 0,
+        "bat_first_called_pad": 0,
+        "bat_first_called_pad_rate": null,
+        "bat_first_called_pad_ids": []
+      },
+      "full_058_peak_trajectory_gate": {
+        "correct": 3,
+        "wrong": 8,
+        "uncertain": 4,
+        "missing_prediction": 22,
+        "reviewer_bat_first_with_prediction": 0,
+        "bat_first_called_pad": 0,
+        "bat_first_called_pad_rate": null,
+        "bat_first_called_pad_ids": []
+      }
+    }
+  },
+  "within_session_ordered_blocks": {
+    "paired": 22,
+    "reviewer_bat_first": 13,
+    "reviewer_pad_first": 9,
+    "predictions_without_usable_label": 0,
+    "labels_without_prediction": 0,
+    "settings": {
+      "full_058": {
+        "correct": 10,
+        "wrong": 8,
+        "uncertain": 4,
+        "missing_prediction": 0,
+        "reviewer_bat_first_with_prediction": 13,
+        "bat_first_called_pad": 3,
+        "bat_first_called_pad_rate": 0.23076923076923078,
+        "bat_first_called_pad_ids": [
+          "49",
+          "57",
+          "58"
+        ]
+      },
+      "full_065": {
+        "correct": 7,
+        "wrong": 6,
+        "uncertain": 9,
+        "missing_prediction": 0,
+        "reviewer_bat_first_with_prediction": 13,
+        "bat_first_called_pad": 2,
+        "bat_first_called_pad_rate": 0.15384615384615385,
+        "bat_first_called_pad_ids": [
+          "49",
+          "58"
+        ]
+      },
+      "reduced_065": {
+        "correct": 7,
+        "wrong": 5,
+        "uncertain": 10,
+        "missing_prediction": 0,
+        "reviewer_bat_first_with_prediction": 13,
+        "bat_first_called_pad": 1,
+        "bat_first_called_pad_rate": 0.07692307692307693,
+        "bat_first_called_pad_ids": [
+          "49"
+        ]
+      },
+      "full_058_trajectory_gate": {
+        "correct": 9,
+        "wrong": 7,
+        "uncertain": 6,
+        "missing_prediction": 0,
+        "reviewer_bat_first_with_prediction": 13,
+        "bat_first_called_pad": 2,
+        "bat_first_called_pad_rate": 0.15384615384615385,
+        "bat_first_called_pad_ids": [
+          "49",
+          "58"
+        ]
+      },
+      "full_058_peak_trajectory_gate": {
+        "correct": 9,
+        "wrong": 7,
+        "uncertain": 6,
+        "missing_prediction": 0,
+        "reviewer_bat_first_with_prediction": 13,
+        "bat_first_called_pad": 2,
+        "bat_first_called_pad_rate": 0.15384615384615385,
+        "bat_first_called_pad_ids": [
+          "49",
+          "58"
+        ]
+      }
+    }
+  }
+}

@@ -1,0 +1,59 @@
+{
+  "paired": 37,
+  "reviewer_bat_first": 13,
+  "reviewer_pad_first": 24,
+  "predictions_without_usable_label": 31,
+  "labels_without_prediction": 0,
+  "settings": {
+    "full_058": {
+      "correct": 20,
+      "wrong": 6,
+      "uncertain": 11,
+      "missing_prediction": 0,
+      "reviewer_bat_first_with_prediction": 13,
+      "bat_first_called_pad": 0,
+      "bat_first_called_pad_rate": 0.0,
+      "bat_first_called_pad_ids": []
+    },
+    "full_065": {
+      "correct": 13,
+      "wrong": 4,
+      "uncertain": 20,
+      "missing_prediction": 0,
+      "reviewer_bat_first_with_prediction": 13,
+      "bat_first_called_pad": 0,
+      "bat_first_called_pad_rate": 0.0,
+      "bat_first_called_pad_ids": []
+    },
+    "reduced_065": {
+      "correct": 12,
+      "wrong": 4,
+      "uncertain": 21,
+      "missing_prediction": 0,
+      "reviewer_bat_first_with_prediction": 13,
+      "bat_first_called_pad": 0,
+      "bat_first_called_pad_rate": 0.0,
+      "bat_first_called_pad_ids": []
+    },
+    "full_058_trajectory_gate": {
+      "correct": 17,
+      "wrong": 6,
+      "uncertain": 14,
+      "missing_prediction": 0,
+      "reviewer_bat_first_with_prediction": 13,
+      "bat_first_called_pad": 0,
+      "bat_first_called_pad_rate": 0.0,
+      "bat_first_called_pad_ids": []
+    },
+    "full_058_peak_trajectory_gate": {
+      "correct": 18,
+      "wrong": 6,
+      "uncertain": 13,
+      "missing_prediction": 0,
+      "reviewer_bat_first_with_prediction": 13,
+      "bat_first_called_pad": 0,
+      "bat_first_called_pad_rate": 0.0,
+      "bat_first_called_pad_ids": []
+    }
+  }
+}

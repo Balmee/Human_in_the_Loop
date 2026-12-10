@@ -292,3 +292,17 @@ python arc-lbw-hackathon/compare_live_settings.py score arc-live-paired.jsonl ar
 ```
 
 Omit --input to read live JSONL from stdin. The label CSV needs delivery_id and reviewer_first_contact. Use BAT_FIRST or PAD_FIRST for resolved labels, and reviewer_disagreement=True to exclude a disputed label. The report lists unresolved joins, correct and wrong calls, abstentions, and the count, rate and IDs for bat-first deliveries called pad. The rate denominator includes every paired reviewer-labelled bat-first delivery, including model abstentions.
+
+The fourth setting, full_058_trajectory_gate, follows 0.58 except when it would promote an uncertain 0.65 outcome to pad-first. Such promotions require a passing Arc trajectory fit. To enable the check, include contact_trajectory_samples on the normalized Arc JSONL record. Each sample has t_ms on the contact_t_ms clock, xyz_m as a three-number array, and is_valid_location as a boolean. Supply only samples from the contact marker's ball tag in source index order. Include up to 75 ms before and after the marker so the existing 45 ms and 75 ms fits can be compared. Missing samples or an unsuccessful fit leave the promotion uncertain. The saved prediction includes trajectory_gate_status.
+
+The fifth setting, full_058_peak_trajectory_gate, retries failed marker-centred checks at the nearest detected acceleration peak within 25 ms. Supply contact_acceleration_peaks_ms as timestamps from the contact marker's ball tag on the same clock. Include up to 100 ms of position samples either side of the contact marker so a shifted fit still has its full 75 ms window. Both fit windows must pass the same quality check on retry. If no eligible peak is supplied, a failed marker-centred check stays uncertain.
+
+### Showcase visualiser with a live Arc feed
+
+Start the local showcase in the repository root with:
+
+```powershell
+python arc-lbw-hackathon/demo_server.py --live arc-live.jsonl
+```
+
+Open http://127.0.0.1:8765/. The page waits for the feed and follows new deliveries as complete newline-terminated JSON objects are appended. For a full flight plot, include optional trajectory_samples as validated Arc positions on the release clock. The separate contact_trajectory_samples and contact_acceleration_peaks_ms fields supply the two trajectory checks. Use the five-setting scorer above to join independent reviewer outcomes after prediction capture. Open outputs/arc-contact-demo.html for the standalone historical showcase, including the camera evidence.

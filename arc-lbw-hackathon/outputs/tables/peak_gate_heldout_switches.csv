@@ -1,0 +1,5 @@
+protocol,fold,delivery,actual,score,reduced_score,marker_status,peak_status,peak_offset_ms,full_058,full_065,reduced_065,full_058_trajectory_gate,full_058_peak_trajectory_gate
+held_out_session,6b19424d70d8aa6ffa2751cc,10,PAD_FIRST,0.38193638429688465,0.39385054016707927,unstable_or_insufficient,no_nearby_peak,,PAD_FIRST,UNCERTAIN,UNCERTAIN,UNCERTAIN,UNCERTAIN
+within_session_ordered_blocks,1,42,PAD_FIRST,0.38316193637434487,0.548985351453805,unstable_or_insufficient,no_nearby_peak,,PAD_FIRST,UNCERTAIN,UNCERTAIN,UNCERTAIN,UNCERTAIN
+within_session_ordered_blocks,2,57,BAT_FIRST,0.3553625217243501,0.35517155141864404,unstable_or_insufficient,no_nearby_peak,,PAD_FIRST,UNCERTAIN,UNCERTAIN,UNCERTAIN,UNCERTAIN
+within_session_ordered_blocks,3,71,PAD_FIRST,0.4175976962246691,0.5756088600127127,supported_heuristic,not_required,,PAD_FIRST,UNCERTAIN,UNCERTAIN,PAD_FIRST,PAD_FIRST

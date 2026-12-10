@@ -1,0 +1,13 @@
+{
+  "version": "arc-dscm-candidate-v1",
+  "status": "INDEPENDENT_CANDIDATE_DETECTOR",
+  "supervised_contact_order_fit": false,
+  "reason_not_fitted": "no verified event timestamps or bat_pad geometry labels",
+  "position_error_bound_m": 0.05,
+  "deliveries_screened": 68,
+  "screen_status_counts": {
+    "CANDIDATES_FOUND": 64,
+    "INSUFFICIENT_SAMPLES": 4
+  },
+  "outputs": "outputs/tables/dscm_development_screen.csv"
+}

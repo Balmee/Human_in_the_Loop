@@ -1,5 +1,6 @@
 """Serve the frozen Arc model and a local, video-free replay dashboard."""
 import argparse
+import base64
 import json
 import sqlite3
 from contextlib import closing
@@ -9,10 +10,16 @@ from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from audit import ROOT
+from compare_live_settings import predict as predict_settings
 from live_arc import evaluate
 from swept_sphere import Volume, predict
 from video_validation import read_csv
 
+MEDIA = {
+    "delivery12_pinhole_flight.gif": "image/gif",
+    "delivery12_pinhole_contact.png": "image/png",
+    "bat_pad_dual_38.jpg": "image/jpeg",
+}
 
 def threshold_checks(frozen_threshold):
     rows = [row for row in read_csv(ROOT / "outputs/tables/arc_contact_training_checks.csv")
@@ -64,37 +71,69 @@ def geometry_examples():
 
 
 class Replay:
-    def __init__(self, input_path=None):
+    def __init__(self, input_path=None, live=False, mock=False):
         self.model = json.loads((ROOT / "outputs/arc_contact_model.json").read_text(encoding="utf-8"))
+        self.bundle = json.loads((ROOT / "outputs/live_comparison_models.json").read_text())
+        self.live = live
+        self.mock = mock
+        self.input_path = input_path
         self.database = None
         if input_path is None:
             config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
             self.database = (ROOT / config["database"]).resolve(strict=True)
             input_path = ROOT / "outputs/arc_ball_only_input.jsonl"
-        with input_path.open(encoding="utf-8-sig") as file:
-            records = [json.loads(line) for line in file if line.strip()]
         self.labels = {}
         if self.database:
             with closing(self.connect()) as conn:
                 self.labels = dict(conn.execute("SELECT delivery_id, delivery FROM deliveries"))
-        self.records = [row for row in records if self.labels.get(row["delivery_id"]) != 40 and
-                        row["delivery_id"] != "6b1945cc70d8aa6ffa277252"]
-        if not self.records or len({r["delivery_id"] for r in self.records}) != len(self.records):
-            raise ValueError("The replay needs at least one delivery and unique delivery IDs")
+        self.paired = {}
+        if self.database:
+            path = ROOT / "outputs/historical_trajectory_paired_predictions.jsonl"
+            self.paired = {r["delivery_id"]: r for r in map(json.loads, path.read_text().splitlines())}
+        self.records = [] if live else self.read_records(input_path)
+        self.checks = threshold_checks(self.model["score_threshold"])
+        self.heldout = json.loads((ROOT / "outputs/five_settings_heldout_summary.json").read_text())
+        self.delivery57 = next((row for row in read_csv(ROOT / "outputs/tables/five_settings_heldout.csv")
+                               if row["protocol"] == "within_session_ordered_blocks"
+                               and row["delivery"] == "57"), None)
+
+    def read_records(self, path):
+        if self.live and not path.exists():
+            return []
+        raw = path.read_text(encoding="utf-8-sig")
+        if self.live:
+            # The writer completes a delivery by appending its newline.
+            raw = raw[:raw.rfind("\n") + 1]
+        rows = [json.loads(line) for line in raw.splitlines() if line.strip()]
+        if not self.live:
+            rows = [r for r in rows if r["delivery_id"] != "6b1945cc70d8aa6ffa277252"]
+        if len({r["delivery_id"] for r in rows}) != len(rows) or (not rows and not self.live):
+            raise ValueError("Expected unique delivery IDs and at least one delivery in a replay")
+        return rows
+
+    def snapshot(self):
+        return self.read_records(self.input_path) if self.live else self.records
 
     def connect(self):
         return sqlite3.connect(self.database.as_uri() + "?mode=ro", uri=True)
 
     def metadata(self):
-        return {"source": "Arc SQLite replay" if self.database else "Arc JSONL replay",
+        return {"source": "Mock live · historical Arc" if self.mock else
+                "Live Arc feed" if self.live else "Arc SQLite replay" if self.database else "Arc JSONL replay",
+                "live": self.live,
                 "version": self.model["version"], "threshold": self.model["score_threshold"],
-                "threshold_checks": threshold_checks(self.model["score_threshold"]),
+                "threshold_checks": self.checks, "heldout": self.heldout,
+                "delivery57": self.delivery57,
                 "geometry_examples": geometry_examples(),
-                "deliveries": [{"id": row["delivery_id"], "label": self.labels.get(row["delivery_id"], i + 1)}
-                               for i, row in enumerate(self.records)]}
+                "deliveries": [{"id": row["delivery_id"], "label": self.display_label(row, i)}
+                               for i, row in enumerate(self.snapshot())]}
+
+    def display_label(self, record, index):
+        return self.labels.get(record["delivery_id"], record.get("replay_delivery", index + 1)
+                               if self.mock else index + 1)
 
     def run(self, index):
-        record = self.records[index]
+        record = self.snapshot()[index]
         prediction = evaluate(record, self.model)
         delivery = self.labels.get(record["delivery_id"])
         points = []
@@ -110,8 +149,14 @@ class Replay:
                 """, (delivery, release, max(release, end) + 180)))
             step = max(1, (len(raw) + 249) // 250)
             points = [[round(time - release, 2), x, y, z] for time, x, y, z in raw[::step]]
-        return {"index": index, "delivery": delivery if delivery is not None else index + 1,
-                "prediction": prediction, "positions": points}
+        elif record.get("release_t_ms") is not None:
+            samples = record.get("trajectory_samples") or record.get("contact_trajectory_samples") or []
+            points = [[s["t_ms"] - record["release_t_ms"], *s["xyz_m"]]
+                      for s in sorted(samples, key=lambda s: s["t_ms"])
+                      if s.get("is_valid_location") is True and s.get("xyz_m") is not None]
+        paired = self.paired.get(record["delivery_id"]) or predict_settings(record, self.bundle)
+        return {"index": index, "delivery": self.display_label(record, index),
+                "prediction": prediction, "positions": points, "paired": paired}
 
 
 def export_replay(replay, destination):
@@ -123,6 +168,9 @@ def export_replay(replay, destination):
     if page.count(marker) != 1:
         raise ValueError("Demo page needs one embedded replay slot")
     embedded = marker.replace("></script>", f">{encoded}</script>")
+    for name, content_type in MEDIA.items():
+        image = base64.b64encode((ROOT / "outputs/figures" / name).read_bytes()).decode("ascii")
+        page = page.replace(f'src="figures/{name}"', f'src="data:{content_type};base64,{image}"')
     destination.write_text(page.replace(marker, embedded), encoding="utf-8")
 
 
@@ -144,11 +192,14 @@ def handler_for(replay):
             if url.path == "/":
                 self.send(200, page, "text/html; charset=utf-8")
             elif url.path == "/api/replay":
-                self.send(200, replay.metadata())
+                try:
+                    self.send(200, replay.metadata())
+                except (ValueError, KeyError, OSError) as error:
+                    self.send(400, {"error": str(error)})
             elif url.path == "/api/run":
                 try:
                     index = int(parse_qs(url.query)["index"][0])
-                    if not 0 <= index < len(replay.records):
+                    if index < 0:
                         raise IndexError
                     result = replay.run(index)
                     self.send(200, result)
@@ -156,6 +207,10 @@ def handler_for(replay):
                     self.send(400, {"error": "Select a delivery within the replay."})
                 except (ValueError, TypeError) as error:
                     self.send(400, {"error": str(error)})
+            elif url.path.startswith("/figures/") and url.path[9:] in MEDIA:
+                name = url.path[9:]
+                asset = ROOT / "outputs/figures" / name
+                self.send(200, asset.read_bytes(), MEDIA[name])
             else:
                 self.send(404, {"error": "Page not found."})
 
@@ -165,10 +220,16 @@ def handler_for(replay):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser()
     parser.add_argument("--input", type=Path, help="Optional normalized Arc JSONL for replay")
+    parser.add_argument("--live", type=Path, help="Watch an append-only normalized Arc JSONL feed")
+    parser.add_argument("--mock", action="store_true", help="Label the live feed as a historical rehearsal")
     parser.add_argument("--port", type=int, default=8765)
     parser.add_argument("--export", type=Path, help="Write a standalone replay and exit")
     args = parser.parse_args()
-    replay = Replay(args.input)
+    if args.live and (args.input or args.export):
+        parser.error("--live requires the server and cannot be combined with --input")
+    if args.mock and not args.live:
+        parser.error("--mock requires --live")
+    replay = Replay(args.live or args.input, live=args.live is not None, mock=args.mock)
     if args.export:
         export_replay(replay, args.export)
         print(f"Exported {len(replay.records)} model results to {args.export}", flush=True)

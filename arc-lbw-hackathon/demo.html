@@ -27,6 +27,7 @@ dl{margin:13px 0 0;display:grid;grid-template-columns:1fr auto;gap:7px 10px}dt{c
 .threshold-bar{display:flex;height:9px;border-radius:8px;overflow:hidden;background:var(--line);margin:6px 0 13px}
 .threshold-bar .correct{background:var(--green)}.threshold-bar .wrong{background:#ed9487}.threshold-bar .abstained{background:var(--gold)}
 table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums}th:first-child{text-align:left;font-weight:500}
+.scroll-table{overflow:auto}.evidence-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}.evidence-images figure{margin:0}.evidence-images img{width:100%;display:block;border-radius:8px}.evidence-images figcaption{margin-top:8px;color:var(--muted)}.experiment details{margin-top:14px}.experiment summary{cursor:pointer;color:var(--green)}
 #geometry{width:100%;height:252px;display:block;background:#13241d;border-radius:8px}.geometry-result{font-size:24px;letter-spacing:-.025em;font-weight:700}.contact-time{font-variant-numeric:tabular-nums}
 @media(max-width:790px){main{width:calc(100% - 30px)}.hero{align-items:start;flex-direction:column}.layout,.lower{grid-template-columns:1fr}.chart{min-height:0}.chart canvas{height:265px}.metrics{grid-template-columns:repeat(2,1fr)}.sequence button{width:22px;height:22px}}
 @media(max-width:640px){.experiment-grid{grid-template-columns:1fr;gap:10px}header{gap:8px;flex-wrap:wrap}.jump{gap:9px}}
@@ -34,7 +35,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right
 </head>
 <body>
 <main>
-<header><div class="brand">arc<span>.</span></div><nav class="jump" aria-label="Demo views"><a href="#threshold">Threshold comparison</a><a href="#collision">3D collision</a></nav><div class="source" id="source">Loading replay</div></header>
+<header><div class="brand">arc<span>.</span></div><nav class="jump" aria-label="Demo views"><a href="#settings">Model comparison</a><a href="#delivery57">Delivery 57</a><a href="#evidence">Camera evidence</a><a href="#threshold">Thresholds</a><a href="#collision">3D collision</a></nav><div class="source" id="source">Loading data</div></header>
 <section class="hero"><h1>Contact review</h1><div class="controls">
 <button id="prev" aria-label="Previous delivery" disabled>Previous</button>
 <select id="select" aria-label="Delivery" disabled></select>
@@ -45,7 +46,7 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right
 <div class="layout">
 <section class="panel chart"><div class="chart-head"><h2>Tracked ball path</h2><span class="minor" id="chartType">Side view · metres</span></div>
 <canvas id="track" role="img" aria-label="Side view of the selected delivery’s tracked ball positions"></canvas><p class="minor" id="chartNote">Measured positions</p></section>
-<section class="panel" aria-live="polite"><h2>Contact decision</h2><div class="result"><p class="minor" id="delivery">Delivery —</p><p class="call" id="call">—</p></div>
+<section class="panel" aria-live="polite"><h2>Reference decision · seven inputs at 0.65</h2><div class="result"><p class="minor" id="delivery">Delivery —</p><p class="call" id="call">—</p></div>
 <div class="score-head"><span class="minor">Bat-first model score</span><strong id="score">—</strong></div>
 <div class="score-track" aria-hidden="true"><div id="needle" class="needle" hidden></div></div>
 <div class="score-labels"><span id="low">Pad</span><span>Abstain</span><span id="high">Bat</span></div>
@@ -55,6 +56,35 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right
 <div class="lower"><section class="panel"><h2>Arc ball metrics</h2><div class="metrics"><div><span>Speed</span><strong id="speed">—</strong></div><div><span>Bounce to contact</span><strong id="elapsed">—</strong></div><div><span>Pitch x / z</span><strong id="pitch">—</strong></div><div><span>Contact height</span><strong id="height">—</strong></div></div></section>
 <section class="panel"><h2>Replay tally <span class="minor" id="progress"></span></h2><div class="counts"><div><strong id="batCount" class="bat">0</strong><span>Bat first</span></div><div><strong id="padCount" class="pad">0</strong><span>Pad first</span></div><div><strong id="uncertainCount" class="uncertain">0</strong><span>Uncertain</span></div></div></section></div>
 <nav id="sequence" class="sequence" aria-label="Select a delivery"></nav>
+<section class="panel experiment" id="settings">
+<h2>Five settings, one delivery</h2>
+<p class="minor">The live settings use Arc ball measurements. The two trajectory checks also use Arc position samples near contact. The peak retry uses an Arc acceleration timestamp when the first fit fails.</p>
+<div class="scroll-table"><table><thead><tr><th>Setting</th><th>Selected delivery</th><th>Correct</th><th>Wrong</th><th>Uncertain</th><th>Bat called pad</th></tr></thead><tbody id="settingsRows"></tbody></table></div>
+<p class="minor" id="settingsNote"></p><p class="minor" id="gateDetail"></p>
+<details><summary>What goes into each score</summary>
+<p>Seven inputs: ball speed, bounce-to-contact time, bounce x/z and contact x/y/z. Four inputs: speed and contact x/y/z. The 0.58 settings accept a bat score of 0.58 or above and a pad score of 0.42 or below. The trajectory checks apply only to pad calls newly admitted at 0.58.</p>
+<p class="minor">An offline check on every pad call reduced bat-called-pad errors from 3 to 0 in the mixed-session blocks and lost one correct pad call. In whole-session holdout it suppressed all four correct pad calls. That check is an experiment alongside the five live settings.</p>
+</details>
+</section>
+<section class="panel experiment" id="delivery57">
+<h2>Delivery 57 · a wrong pad call caught by the check</h2>
+<p class="minor">Historical held-out prediction · Reviewer: bat then pad</p>
+<div class="experiment-grid">
+<div class="scroll-table"><table><thead><tr><th>Setting</th><th>Held-out call</th></tr></thead>
+<tbody id="delivery57Rows"></tbody></table></div>
+<div><p id="delivery57Note" class="minor"></p><p class="minor">The held-out score came from a model fitted without this delivery. The frozen model used in the live rehearsal can give a different score for the same Arc inputs.</p></div>
+</div>
+</section>
+<section class="panel experiment" id="evidence">
+<h2>How we checked the contact evidence</h2>
+<p class="minor">Historical footage and Arc replay. Pinhole projection and video outlines supported offline review. The five settings on this page take their inputs from Arc ball data.</p>
+<div class="evidence-images">
+<figure><img loading="lazy" src="figures/delivery12_pinhole_flight.gif" alt="Projected flight of delivery 12 from release to deflection"><figcaption>Delivery 12 · Arc positions viewed through a virtual pinhole camera.</figcaption></figure>
+<figure><img loading="lazy" src="figures/delivery12_pinhole_contact.png" alt="Observed and projected ball path near the pad in both phone views"><figcaption>Both phones supported pad contact on 12. Projection errors near contact were 30 px and 59 px RMS. The two-camera reconstruction issued zero calls across 37 reviewed deliveries.</figcaption></figure>
+</div>
+<details><summary>Blade and pad overlap on delivery 38</summary>
+<div class="evidence-images"><figure><img loading="lazy" src="figures/bat_pad_dual_38.jpg" alt="Two phone angles with ball candidates and blade and pad outlines"><figcaption>The side-on blade flag led the pad flag by one frame. The other angle left first contact unresolved.</figcaption></figure></div></details>
+</section>
 <section class="panel experiment" id="threshold">
 <h2>Threshold comparison</h2>
 <p class="minor">Saved held-out scores · same deliveries and splits · frozen model unchanged</p>
@@ -96,6 +126,42 @@ let info, index = 0, current, running = false, timer, serial = 0;
 const scored = new Map();
 const embedded = el("replay-data").textContent.trim();
 const replay = embedded ? JSON.parse(embedded) : null;
+const settings = {full_058:"Seven inputs · 0.58",full_065:"Seven inputs · 0.65",reduced_065:"Four inputs · 0.65",
+    full_058_trajectory_gate:"0.58 + trajectory check",full_058_peak_trajectory_gate:"0.58 + peak retry"};
+const gateLabels={not_required:"not needed",samples_unavailable:"samples unavailable",
+    unstable_or_insufficient:"fit did not pass",supported_heuristic:"fit passed",no_nearby_peak:"no peak within 25 ms"};
+function renderDelivery57(){
+    const result=info.delivery57;
+    if(!result)return;
+    for(const [key,label] of Object.entries(settings)){
+        const row=el("delivery57Rows").insertRow();
+        const name=document.createElement("th");name.scope="row";name.textContent=label;row.append(name);
+        const call=types[result[key]];
+        const cell=row.insertCell();cell.textContent=call?.[0]??"—";cell.className=call?.[1]??"";
+    }
+    el("delivery57Note").textContent="Bat-first score "+Number(result.score).toFixed(3)+
+        ". The 0.58 setting calls pad at 0.42 or below. The Arc trajectory fit failed and there was no acceleration peak within 25 ms, so both checks left the call uncertain.";
+}
+function renderSettings(data=current){
+    const heldout=info.heldout?.[el("split").value];
+    el("settingsRows").replaceChildren();
+    for(const [key,label] of Object.entries(settings)){
+        const stats=heldout?.settings[key], call=data?.paired?.calls[key];
+        const row=el("settingsRows").insertRow();
+        const name=document.createElement("th");name.scope="row";name.textContent=label;row.append(name);
+        for(const value of [types[call]?.[0],stats?.correct,stats?.wrong,stats?.uncertain,
+            stats?.reviewer_bat_first_with_prediction ? stats.bat_first_called_pad+"/"+stats.reviewer_bat_first_with_prediction : "—"]){
+            row.insertCell().textContent=value??"—";
+        }
+    }
+    el("settingsNote").textContent=el("split").value==="held_out_session"
+        ?"Historical whole-session metrics · 15 scorable pad-first deliveries, 22 unscorable."
+        :"Historical held-out metrics · 22 deliveries from the mixed session, including 13 reviewer-labelled bat-first.";
+    const p=data?.paired;
+    el("gateDetail").textContent=p ? "Selected delivery · Marker check: "+(gateLabels[p.trajectory_gate_status]??"unavailable")+
+        " · Peak retry: "+(gateLabels[p.peak_trajectory_status]??p.peak_trajectory_status??"unavailable")+
+        (p.peak_offset_ms==null?"":" ("+p.peak_offset_ms.toFixed(1)+" ms from marker)") : "";
+}
 const number = (v, digits, unit) => v == null ? "—" : v.toFixed(digits) + unit;
 async function load(path) {
     const res = await fetch(path);
@@ -165,7 +231,7 @@ function show(data) {
         button.setAttribute("aria-current",String(i===index));
         button.setAttribute("aria-label","Delivery "+info.deliveries[i].label+(scored.has(i)?": "+types[scored.get(i)][0]:""));
     }
-    draw();
+    renderSettings(data);draw();
 }
 function pause(){running=false;clearTimeout(timer);el("play").textContent="Play";}
 async function select(i) {
@@ -252,6 +318,27 @@ function drawGeometry() {
         ctx.fillStyle="#edf5ef";ctx.fillText(label[name],x+12,h-12);
     }
 }
+function addDeliveries(first=0){
+    for(let i=first;i<info.deliveries.length;i++){
+        const delivery=info.deliveries[i];
+        el("select").add(new Option("Delivery "+delivery.label,String(i)));
+        const button=document.createElement("button");
+        button.type="button";button.setAttribute("aria-label","Delivery "+delivery.label);
+        button.addEventListener("click",()=>manual(i));el("sequence").append(button);
+    }
+    el("select").disabled=!info.deliveries.length;el("play").disabled=!info.deliveries.length;
+}
+async function refreshLive(){
+    try{
+        const updated=await load("/api/replay");
+        const first=info.deliveries.length;
+        if(updated.deliveries.length>first){
+            info.deliveries=updated.deliveries;addDeliveries(first);
+            if(!running)await select(info.deliveries.length-1);
+        }
+    }catch(error){el("error").textContent=error.message;}
+    finally{setTimeout(refreshLive,1500);}
+}
 async function start(){
     try{
         info=replay ? replay.metadata : await load("/api/replay");
@@ -260,15 +347,10 @@ async function start(){
         el("high").textContent="Bat ≥ "+info.threshold.toFixed(2);
         for(const [i,example] of info.geometry_examples.entries())
             el("scenario").add(new Option(example.name,String(i)));
-        compareThreshold();drawGeometry();
-        for(const [i,delivery] of info.deliveries.entries()){
-            el("select").add(new Option("Delivery "+delivery.label,String(i)));
-            const button=document.createElement("button");
-            button.type="button";button.setAttribute("aria-label","Delivery "+delivery.label);
-            button.addEventListener("click",()=>manual(i));el("sequence").append(button);
-        }
-        el("select").disabled=false;el("play").disabled=false;
-        await select(0);
+        compareThreshold();drawGeometry();renderSettings();renderDelivery57();addDeliveries();
+        if(info.deliveries.length)await select(info.live?info.deliveries.length-1:0);
+        else el("error").textContent="Waiting for the first live Arc delivery.";
+        if(info.live)setTimeout(refreshLive,1500);
     }catch(error){el("error").textContent=error.message;}
 }
 el("select").addEventListener("change",event=>manual(Number(event.target.value)));
@@ -279,7 +361,7 @@ el("play").addEventListener("click",()=>{
     running=true;el("play").textContent="Pause";
     select(index+1<info.deliveries.length?index+1:0);
 });
-el("split").addEventListener("change",compareThreshold);
+el("split").addEventListener("change",()=>{compareThreshold();renderSettings();});
 el("thresholdSlider").addEventListener("input",compareThreshold);
 el("scenario").addEventListener("change",()=>{el("geometryTime").value="0";drawGeometry();});
 el("geometryTime").addEventListener("input",drawGeometry);

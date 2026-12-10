@@ -16,6 +16,19 @@ from prototype import contiguous, trajectory
 from train_arc_contact import development_folds, evaluate_fold, load_training_rows
 
 
+def fit_marker_positions(positions, marker, config):
+    positions = dict(positions)
+    positions.setdefault(marker, [np.nan] * 3)
+    clock = np.array(sorted(positions))
+    marker_position = int(np.searchsorted(clock, marker))
+    section = next(segment for segment in contiguous(clock, config["gap_ms"])
+                   if segment[0] <= marker_position <= segment[-1])
+    xyz = np.array([positions[time] for time in clock[section]])
+    return trajectory(clock[section] - marker, xyz, np.isfinite(xyz).all(axis=1),
+                      config["fit_widths_ms"], config["fit_guard_ms"],
+                      config["fit_minimum_points"], config["position_error_m"])
+
+
 def marker_fits(rows, config):
     path = (ROOT / config["database"]).resolve(strict=True)
     result = {}
@@ -41,16 +54,7 @@ def marker_fits(rows, config):
             for time, *xyz in samples:
                 if all(math.isfinite(value) for value in xyz):
                     positions.setdefault(time, xyz)
-            # Include the marker as a segment anchor, even if its own position failed validation.
-            positions.setdefault(marker, [np.nan] * 3)
-            clock = np.array(sorted(positions))
-            marker_position = int(np.searchsorted(clock, marker))
-            section = next(segment for segment in contiguous(clock, config["gap_ms"])
-                           if segment[0] <= marker_position <= segment[-1])
-            xyz = np.array([positions[time] for time in clock[section]])
-            fits, status = trajectory(clock[section] - marker, xyz, np.isfinite(xyz).all(axis=1),
-                                      config["fit_widths_ms"], config["fit_guard_ms"],
-                                      config["fit_minimum_points"], config["position_error_m"])
+            fits, status = fit_marker_positions(positions, marker, config)
             result[delivery] = {"trajectory_status": status, "arc_contact_marker_t_ms": marker,
                                 "fit_windows_available": len(fits), **(fits[-1][0] if fits else {})}
     return result

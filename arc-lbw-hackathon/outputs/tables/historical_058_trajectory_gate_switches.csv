@@ -1,0 +1,6 @@
+delivery,delivery_id,reviewer_label,raw_valid_samples,unique_sample_times,gate_status,blocked,peak_status,peak_offset_ms,recovered,full_score,full_058,full_065,reduced_065,full_058_trajectory_gate,full_058_peak_trajectory_gate
+7,6b1942fd70d8aa6ffa275950,PAD_FIRST,36,23,unstable_or_insufficient,True,unstable_or_insufficient,7.185791015625,False,0.3734239016588042,PAD_FIRST,UNCERTAIN,UNCERTAIN,UNCERTAIN,UNCERTAIN
+12,6b19436770d8aa6ffa275d40,PAD_FIRST,39,29,unstable_or_insufficient,True,unstable_or_insufficient,6.63037109375,False,0.35981315404999825,PAD_FIRST,UNCERTAIN,PAD_FIRST,UNCERTAIN,UNCERTAIN
+30,6b19448470d8aa6ffa2766c2,PAD_FIRST,38,38,unstable_or_insufficient,True,supported_heuristic,4.822998046875,True,0.39069486755808897,PAD_FIRST,UNCERTAIN,UNCERTAIN,UNCERTAIN,PAD_FIRST
+34,6b1944d070d8aa6ffa27692c,,39,39,supported_heuristic,False,not_required,,False,0.3759852295869016,PAD_FIRST,UNCERTAIN,PAD_FIRST,PAD_FIRST,PAD_FIRST
+73,6b19489770d8aa6ffa279b77,,40,40,supported_heuristic,False,not_required,,False,0.4179054247790904,PAD_FIRST,UNCERTAIN,UNCERTAIN,PAD_FIRST,PAD_FIRST

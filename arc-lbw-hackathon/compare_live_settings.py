@@ -1,4 +1,4 @@
-"""Freeze, run and score three paired Arc contact settings for the unseen live test."""
+"""Freeze, run and score paired Arc contact settings for the unseen live test."""
 import argparse
 import csv
 import json
@@ -9,11 +9,21 @@ from pathlib import Path
 
 from audit import ROOT
 from compare_arc_reduced_input import fit_reduced, reduced_features
-from live_arc import contact_features
+from compare_arc_trajectory import fit_marker_positions
+from live_arc import contact_features, coordinates, number
 from train_arc_contact import load_training_rows
 
 SETTINGS = {"full_058": .58, "full_065": .65, "reduced_065": .65}
+GATED = "full_058_trajectory_gate"
+PEAK_GATED = "full_058_peak_trajectory_gate"
+PEAK_RADIUS_MS = 25
 CLASSES = {"BAT_FIRST", "PAD_FIRST"}
+
+
+def trajectory_config():
+    config = json.loads((ROOT / "config.json").read_text())
+    return {key: config[key] for key in ("gap_ms", "fit_widths_ms", "fit_guard_ms",
+                                         "fit_minimum_points", "position_error_m")}
 
 
 def freeze():
@@ -21,7 +31,44 @@ def freeze():
     scaler, classifier = fit_reduced(load_training_rows()).steps
     reduced = dict(mean=scaler[1].mean_.tolist(), scale=scaler[1].scale_.tolist(),
                    weights=classifier[1].coef_[0].tolist(), intercept=float(classifier[1].intercept_[0]))
-    return {"models": {"full": full, "reduced": reduced}, "thresholds": SETTINGS}
+    return {"models": {"full": full, "reduced": reduced}, "thresholds": SETTINGS,
+            "trajectory_gate": trajectory_config()}
+
+
+def live_trajectory_status(record, config, centre_ms=None):
+    samples = record.get("contact_trajectory_samples")
+    if not samples:
+        return "samples_unavailable"
+    marker = number(record, "contact_t_ms") if centre_ms is None else centre_ms
+    if marker is None:
+        return "contact_marker_unavailable"
+    width = max(config["fit_widths_ms"])
+    positions = {}
+    for sample in samples:
+        time = number(sample, "t_ms")
+        xyz = coordinates(sample, "xyz_m", 3)
+        if sample.get("is_valid_location") is True and time is not None and xyz is not None:
+            if abs(time - marker) <= width:
+                positions.setdefault(time, xyz)
+    _, status = fit_marker_positions(positions, marker, config)
+    return status
+
+
+def peak_trajectory_status(record, config):
+    marker = number(record, "contact_t_ms")
+    peaks = record.get("contact_acceleration_peaks_ms") or []
+    candidates = [peak for peak in peaks if type(peak) in (int, float)
+                  and math.isfinite(peak) and abs(peak - marker) <= PEAK_RADIUS_MS]
+    if not candidates:
+        return "no_nearby_peak", None
+    nearest = min(candidates, key=lambda peak: (abs(peak - marker), peak))
+    return live_trajectory_status(record, config, nearest), nearest - marker
+
+
+def gated_call(relaxed, current, status):
+    if relaxed == "PAD_FIRST" and current == "UNCERTAIN" and status != "supported_heuristic":
+        return "UNCERTAIN"
+    return relaxed
 
 
 def predict(record, bundle):
@@ -49,12 +96,24 @@ def predict(record, bundle):
             calls[name] = "PAD_FIRST"
         else:
             calls[name] = "UNCERTAIN"
-    return dict(delivery_id=key, scores=scores, calls=calls)
+    status = "not_required"
+    peak_status, peak_offset = "not_required", None
+    if calls["full_058"] == "PAD_FIRST" and calls["full_065"] == "UNCERTAIN":
+        config = bundle.get("trajectory_gate") or trajectory_config()
+        status = live_trajectory_status(record, config)
+        if status != "supported_heuristic":
+            peak_status, peak_offset = peak_trajectory_status(record, config)
+    calls[GATED] = gated_call(calls["full_058"], calls["full_065"], status)
+    calls[PEAK_GATED] = ("PAD_FIRST" if peak_status == "supported_heuristic" else calls[GATED])
+    return dict(delivery_id=key, scores=scores, calls=calls, trajectory_gate_status=status,
+                peak_trajectory_status=peak_status, peak_offset_ms=peak_offset)
 
 
 def report(predictions, labels):
-    counts = {setting: Counter() for setting in SETTINGS}
-    errors = {setting: [] for setting in SETTINGS}
+    names = (*SETTINGS, GATED, PEAK_GATED)
+    counts = {setting: Counter() for setting in names}
+    errors = {setting: [] for setting in names}
+    bat_scored = Counter()
     paired = 0
     bat = 0
     for key, row in predictions.items():
@@ -64,7 +123,11 @@ def report(predictions, labels):
         paired += 1
         bat += actual == "BAT_FIRST"
         for setting, count in counts.items():
-            call = row["calls"][setting]
+            call = row["calls"].get(setting)
+            if call is None:
+                count["missing_prediction"] += 1
+                continue
+            bat_scored[setting] += actual == "BAT_FIRST"
             count["uncertain" if call == "UNCERTAIN" else "correct" if call == actual else "wrong"] += 1
             if actual == "BAT_FIRST" and call == "PAD_FIRST":
                 errors[setting].append(key)
@@ -72,7 +135,10 @@ def report(predictions, labels):
     for name, count in counts.items():
         n = len(errors[name])
         settings[name] = dict(correct=count["correct"], wrong=count["wrong"], uncertain=count["uncertain"],
-                              bat_first_called_pad=n, bat_first_called_pad_rate=n / bat if bat else None,
+                              missing_prediction=count["missing_prediction"],
+                              reviewer_bat_first_with_prediction=bat_scored[name],
+                              bat_first_called_pad=n,
+                              bat_first_called_pad_rate=n / bat_scored[name] if bat_scored[name] else None,
                               bat_first_called_pad_ids=errors[name])
     return dict(paired=paired, reviewer_bat_first=bat, reviewer_pad_first=paired-bat,
                 predictions_without_usable_label=len(predictions)-paired,
