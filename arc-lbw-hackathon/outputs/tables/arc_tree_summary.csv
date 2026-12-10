@@ -1,0 +1,7 @@
+protocol,model,correct,wrong,abstained,unscorable,bat_called_pad
+held_out_session,prediction,3,5,7,22,0
+held_out_session,reduced_prediction,4,6,5,22,0
+held_out_session,tree_prediction,7,5,3,22,0
+within_session_ordered_blocks,prediction,7,6,9,0,2
+within_session_ordered_blocks,reduced_prediction,7,5,10,0,1
+within_session_ordered_blocks,tree_prediction,9,12,1,0,5
