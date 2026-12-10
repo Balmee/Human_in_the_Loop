@@ -282,3 +282,13 @@ to produce a measured real-delivery prediction.
 The depth-two tree made 9 correct calls, 12 errors and 1 abstention in the mixed-session check. The full logistic model had 7 correct, 6 errors and 9 abstentions, and the reduced logistic model had 7 correct, 5 errors and 10 abstentions. Retain these [paired predictions](outputs/tables/arc_tree_comparison.csv) for the next model review.
 
 The [side-on crops](outputs/figures/pad_reference_views.jpg) show colour and motion candidates relative to manually outlined pads on deliveries 4, 12 and 40. Candidate overlap is visible in all three selected positive brackets. Its false-positive rate is unknown. Delivery 40 has conflicting first-contact labels. The offline [Arc pad baseline](pad_reference_experiment.py) uses only Arc features for inference and defaults to bat below the pad threshold or with missing required inputs. Holding all three references out of fitting gave bat defaults for 4 and 12 and a pad call for 40. No reference passed the trajectory quality screen. The grouped mixed-session check detected 1 of 9 reviewer pad-first deliveries and called 4 of 13 bat-first deliveries pad-first. Keep default calls identifiable in the [evaluation data](outputs/tables/pad_default_bat_checks.csv).
+## Paired live contact evaluation
+
+The frozen bundle compares seven-input thresholds 0.58 and 0.65 and four-input threshold 0.65. Use the same normalized Arc JSONL shape as live_arc.py. Save predictions before joining independent reviewer labels. From the repository root:
+
+```powershell
+python arc-lbw-hackathon/compare_live_settings.py predict arc-lbw-hackathon/outputs/live_comparison_models.json --input arc-live.jsonl --output arc-live-paired.jsonl
+python arc-lbw-hackathon/compare_live_settings.py score arc-live-paired.jsonl arc-live-review.csv
+```
+
+Omit --input to read live JSONL from stdin. The label CSV needs delivery_id and reviewer_first_contact. Use BAT_FIRST or PAD_FIRST for resolved labels, and reviewer_disagreement=True to exclude a disputed label. The report lists unresolved joins, correct and wrong calls, abstentions, and the count, rate and IDs for bat-first deliveries called pad. The rate denominator includes every paired reviewer-labelled bat-first delivery, including model abstentions.
