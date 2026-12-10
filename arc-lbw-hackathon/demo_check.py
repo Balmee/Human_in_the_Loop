@@ -28,6 +28,14 @@ def main():
                 metadata = json.load(response)
             assert len(metadata["deliveries"]) == len(expected)
             assert all(row["label"] != 40 for row in metadata["deliveries"])
+            checks = metadata["threshold_checks"]
+            frozen = next(row for row in checks["within_session_ordered_blocks"] if row["threshold"] == 65)
+            liberal = next(row for row in checks["within_session_ordered_blocks"] if row["threshold"] == 50)
+            assert (frozen["correct"], frozen["wrong"], frozen["abstained"]) == (7, 6, 9)
+            assert (liberal["correct"], liberal["wrong"], liberal["abstained"]) == (11, 10, 1)
+            assert all(row["unscorable"] == 22 for row in checks["held_out_session"])
+            assert [row["class"] for row in metadata["geometry_examples"]] == [
+                "PREDICTED_BAT_FIRST", "PREDICTED_PAD_FIRST", "UNCERTAIN"]
             counts = Counter()
             for index, delivery in enumerate(metadata["deliveries"]):
                 with urlopen(f"{url}/api/run?index={index}", timeout=5) as response:

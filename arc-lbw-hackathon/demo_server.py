@@ -3,12 +3,64 @@ import argparse
 import json
 import sqlite3
 from contextlib import closing
+from dataclasses import asdict
 from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
 from audit import ROOT
 from live_arc import evaluate
+from swept_sphere import Volume, predict
+from video_validation import read_csv
+
+
+def threshold_checks(frozen_threshold):
+    rows = [row for row in read_csv(ROOT / "outputs/tables/arc_contact_training_checks.csv")
+            if row["delivery"] != "40"]
+    result = {}
+    for protocol in ("within_session_ordered_blocks", "held_out_session"):
+        split = [row for row in rows if row["protocol"] == protocol]
+        metrics = []
+        for percent in range(50, 96):
+            threshold = percent / 100
+            result_row = dict(threshold=percent, correct=0, wrong=0, abstained=0,
+                              unscorable=0, bat_called_pad=0, total=len(split))
+            for row in split:
+                score = row["bat_first_model_score"]
+                if row["fold_status"] != "scored":
+                    result_row["unscorable"] += 1
+                    continue
+                score = float(score) if score else None
+                call = ("BAT_FIRST" if score is not None and score >= threshold else
+                        "PAD_FIRST" if score is not None and score <= 1 - threshold else "UNCERTAIN")
+                if threshold == frozen_threshold and call != row["prediction"]:
+                    raise ValueError("Frozen threshold must reproduce the saved split predictions")
+                if call == "UNCERTAIN":
+                    result_row["abstained"] += 1
+                elif call == row["actual"]:
+                    result_row["correct"] += 1
+                else:
+                    result_row["wrong"] += 1
+                    result_row["bat_called_pad"] += row["actual"] == "BAT_FIRST" and call == "PAD_FIRST"
+            metrics.append(result_row)
+        result[protocol] = metrics
+    return result
+
+
+def geometry_examples():
+    ball = Volume((0, .68, 0), (2, .6, 0), .036)
+    bat = Volume((.75, .85, -.30), (.75, .40, .45), .11)
+    pad = Volume((1.40, .64, 0), (1.40, .64, 0), .15)
+    clear_bat = Volume((.75, .85, -.48), (.75, .60, -.46), .11)
+    close_bat = Volume((1.35, .70, -.10), (1.35, .60, .02), .11)
+    rows = []
+    for label, blade in (("Moving bat first", bat), ("Pad first, blade clear", clear_bat),
+                         ("Overlapping contact bounds", close_bat)):
+        volumes = {"ball": ball, "bat": blade, "pad": pad}
+        decision = predict(ball, blade, pad, 40, .03, 1)
+        rows.append({"name": label, **decision,
+                     "volumes": {key: asdict(volume) for key, volume in volumes.items()}})
+    return rows
 
 
 class Replay:
@@ -36,6 +88,8 @@ class Replay:
     def metadata(self):
         return {"source": "Arc SQLite replay" if self.database else "Arc JSONL replay",
                 "version": self.model["version"], "threshold": self.model["score_threshold"],
+                "threshold_checks": threshold_checks(self.model["score_threshold"]),
+                "geometry_examples": geometry_examples(),
                 "deliveries": [{"id": row["delivery_id"], "label": self.labels.get(row["delivery_id"], i + 1)}
                                for i, row in enumerate(self.records)]}
 

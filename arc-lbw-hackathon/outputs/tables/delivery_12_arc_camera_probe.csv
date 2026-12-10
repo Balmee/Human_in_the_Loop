@@ -1,0 +1,3 @@
+camera,fit_points,held_out_precontact_points,visible_bounce_image_estimate_ms,bounce_allowed_offset_span_ms,near_best_offset_span_ms,fit_rms_px,held_out_precontact_rms_px,excluded_contact_sequence_rms_px,smallest_largest_track_axis_ratio,metric_calibration_verified,contact_geometry_verified
+iphone15,10,2,3407.635995374048,41.62310351562519,0.28904932996965726,25.030732183402208,36.68607598319977,29.885495925381427,0.12501348283453734,False,False
+iphone17,10,2,3415.3419197469807,41.589103515625084,0.0,21.269388435851816,32.773257501262606,59.32734654977317,0.11183241318858073,False,False

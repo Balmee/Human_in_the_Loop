@@ -71,6 +71,12 @@ The second command checks every dashboard prediction and reason flag against the
 frozen rehearsal. Regenerate the stand-alone replay with
 `python arc-lbw-hackathon/demo_server.py --export arc-lbw-hackathon/outputs/arc-contact-demo.html`.
 
+The **Threshold comparison** recomputes calls from saved development scores on the
+original splits. The slider is exploratory and leaves the delivery replay and model
+threshold unchanged. The **3D collision** view shows synthetic swept-sphere scenarios,
+including an ambiguous overlap. The geometry is offline research evidence and is
+outside the frozen model. The delivery 12 note records the real video timing finding.
+
 From the repository root in PowerShell, with Python 3.13 and FFmpeg and FFprobe on PATH:
 
 ```powershell
@@ -146,6 +152,12 @@ and `min_ray_angle_deg` from the calibration and timing evidence. Each
 `landmarks` for any visible `ball`, `bat_top`, `bat_bottom`, `pad_top`
 and `pad_bottom`. Missing landmarks are reported explicitly. Outputs provide
 3D points and their quality checks for offline review before a collision sweep.
+
+Run `python arc-lbw-hackathon/stereo_dataset_check.py` to screen all supplied
+deliveries for usable phone views, shared marker windows and possible static
+calibration matches. The CSV records readiness per delivery. Feature matches
+remain provisional until they are geometrically verified, and the screening
+does not estimate metric camera poses or assign collision labels.
 
 Run `python arc-lbw-hackathon/video_review_queue.py` to rebuild
 `outputs/tables/video_review_queue.csv` after updating the landmark or annotation tables.

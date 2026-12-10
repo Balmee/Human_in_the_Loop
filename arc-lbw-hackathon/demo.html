@@ -19,12 +19,22 @@ dl{margin:13px 0 0;display:grid;grid-template-columns:1fr auto;gap:7px 10px}dt{c
 .lower{margin-top:14px;display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:14px}
 .metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.metrics span,.counts span{display:block;color:var(--muted);font-size:13px}.metrics strong,.counts strong{font-size:20px;font-variant-numeric:tabular-nums}.counts{display:flex;justify-content:space-between;gap:10px;margin-top:12px}.counts strong{font-size:24px}
 .sequence{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.sequence button{width:15px;height:15px;min-height:0;padding:0;border:0;border-radius:4px;background:var(--line)}.sequence .bat{background:var(--blue)}.sequence .pad{background:var(--green)}.sequence .uncertain{background:var(--gold)}.sequence [aria-current=true]{outline:1px solid var(--ink);outline-offset:2px}.error{color:var(--gold);padding:10px 0}.error:empty{display:none}
+.jump{display:flex;gap:14px;flex-wrap:wrap}.jump a{color:var(--green);font-size:13px;text-underline-offset:4px}
+.experiment{margin-top:28px;scroll-margin:15px}.experiment h2{font-size:26px;letter-spacing:-.035em}.experiment .minor{margin:4px 0 12px}
+.experiment-grid{display:grid;grid-template-columns:1.15fr 1fr;gap:20px;align-items:start}
+.range{display:grid;grid-template-columns:1fr auto;gap:5px 12px;margin:12px 0}
+.range input{grid-column:1/-1;width:100%;accent-color:var(--green)}
+.threshold-bar{display:flex;height:9px;border-radius:8px;overflow:hidden;background:var(--line);margin:6px 0 13px}
+.threshold-bar .correct{background:var(--green)}.threshold-bar .wrong{background:#ed9487}.threshold-bar .abstained{background:var(--gold)}
+table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums}th:first-child{text-align:left;font-weight:500}
+#geometry{width:100%;height:252px;display:block;background:#13241d;border-radius:8px}.geometry-result{font-size:24px;letter-spacing:-.025em;font-weight:700}.contact-time{font-variant-numeric:tabular-nums}
 @media(max-width:790px){main{width:calc(100% - 30px)}.hero{align-items:start;flex-direction:column}.layout,.lower{grid-template-columns:1fr}.chart{min-height:0}.chart canvas{height:265px}.metrics{grid-template-columns:repeat(2,1fr)}.sequence button{width:22px;height:22px}}
+@media(max-width:640px){.experiment-grid{grid-template-columns:1fr;gap:10px}header{gap:8px;flex-wrap:wrap}.jump{gap:9px}}
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand">arc<span>.</span></div><div class="source" id="source">Loading replay</div></header>
+<header><div class="brand">arc<span>.</span></div><nav class="jump" aria-label="Demo views"><a href="#threshold">Threshold comparison</a><a href="#collision">3D collision</a></nav><div class="source" id="source">Loading replay</div></header>
 <section class="hero"><h1>Contact review</h1><div class="controls">
 <button id="prev" aria-label="Previous delivery" disabled>Previous</button>
 <select id="select" aria-label="Delivery" disabled></select>
@@ -45,6 +55,35 @@ dl{margin:13px 0 0;display:grid;grid-template-columns:1fr auto;gap:7px 10px}dt{c
 <div class="lower"><section class="panel"><h2>Arc ball metrics</h2><div class="metrics"><div><span>Speed</span><strong id="speed">—</strong></div><div><span>Bounce to contact</span><strong id="elapsed">—</strong></div><div><span>Pitch x / z</span><strong id="pitch">—</strong></div><div><span>Contact height</span><strong id="height">—</strong></div></div></section>
 <section class="panel"><h2>Replay tally <span class="minor" id="progress"></span></h2><div class="counts"><div><strong id="batCount" class="bat">0</strong><span>Bat first</span></div><div><strong id="padCount" class="pad">0</strong><span>Pad first</span></div><div><strong id="uncertainCount" class="uncertain">0</strong><span>Uncertain</span></div></div></section></div>
 <nav id="sequence" class="sequence" aria-label="Select a delivery"></nav>
+<section class="panel experiment" id="threshold">
+<h2>Threshold comparison</h2>
+<p class="minor">Saved held-out scores · same deliveries and splits · frozen model unchanged</p>
+<div class="experiment-grid">
+<div>
+<label for="split">Evaluation split</label>
+<select id="split"><option value="within_session_ordered_blocks">Mixed-session blocks</option><option value="held_out_session">Whole sessions held out</option></select>
+<label class="range" for="thresholdSlider"><span>Exploratory call threshold</span><output id="thresholdValue">0.50</output><input id="thresholdSlider" type="range" min="50" max="95" value="50"></label>
+<p class="minor" id="thresholdSupport"></p>
+<div aria-hidden="true"><span>Frozen</span><div class="threshold-bar" id="fixedBar"></div><span>Exploratory</span><div class="threshold-bar" id="trialBar"></div></div>
+</div>
+<table aria-label="Frozen and exploratory threshold results">
+<thead><tr><th scope="col">Result</th><th scope="col" id="fixedHead">Frozen</th><th scope="col" id="trialHead">Exploratory</th></tr></thead>
+<tbody id="thresholdRows" aria-live="polite"></tbody></table>
+</div></section>
+<section class="panel experiment" id="collision">
+<h2>3D collision walkthrough</h2>
+<p class="minor">Synthetic moving volumes · offline geometry check · outside the frozen model</p>
+<div class="experiment-grid">
+<canvas id="geometry" role="img" aria-label="Isometric view of a moving ball and simplified bat and pad collision volumes"></canvas>
+<div>
+<label for="scenario">Scenario</label> <select id="scenario"></select>
+<label class="range" for="geometryTime"><span>Time along the sweep</span><output id="timeValue">0 ms</output><input id="geometryTime" type="range" min="0" max="40" step="0.5" value="0"></label>
+<p id="geometryCall" class="geometry-result" aria-live="polite"></p>
+<dl><dt>Sweep reaches bat</dt><dd id="batTime" class="contact-time"></dd><dt>Sweep reaches pad</dt><dd id="padTime" class="contact-time"></dd></dl>
+<p class="minor">Ranges include the simulated position and timing uncertainty. Overlap leaves the order uncertain.</p>
+</div></div>
+<p class="minor">Delivery 12: both phone views supported pad contact. The bounce anchored a timing bracket that overlapped one Arc sensor window. Camera calibration was insufficient for a measured 3D collision.</p>
+</section>
 </main>
 <script id="replay-data" type="application/json"></script>
 <script>
@@ -141,12 +180,87 @@ async function select(i) {
     }catch(error){if(request===serial){pause();el("error").textContent=error.message;}}
 }
 function manual(i){pause();select(i);}
+function compareThreshold() {
+    const whole = el("split").value === "held_out_session", rows=info.threshold_checks[el("split").value];
+    const selected=Number(el("thresholdSlider").value);
+    const frozen=rows.find(row=>row.threshold===Math.round(info.threshold*100));
+    const trial=rows.find(row=>row.threshold===selected);
+    el("thresholdValue").textContent=(selected/100).toFixed(2);
+    el("fixedHead").textContent="Frozen "+info.threshold.toFixed(2);
+    el("trialHead").textContent="Exploratory "+(selected/100).toFixed(2);
+    el("thresholdSupport").textContent=whole
+        ? "15 scorable pad-only deliveries. The 22-delivery mixed session could not be scored across sessions."
+        : "22 deliveries in ordered blocks from one mixed recording session.";
+    const metrics=[["Correct calls","correct"],["Wrong calls","wrong"],["Abstentions","abstained"],["Bat first called pad first","bat_called_pad"]];
+    if(whole)metrics.push(["Unscorable","unscorable"]);
+    el("thresholdRows").replaceChildren(...metrics.map(([label,key])=>{
+        const row=document.createElement("tr");
+        for (const [tag,value] of [["th",label],["td",frozen[key]],["td",trial[key]]]){
+            const cell=document.createElement(tag);cell.textContent=value;
+            if(tag==="th")cell.scope="row";
+            row.append(cell);
+        }
+        return row;
+    }));
+    for (const [id,data] of [["fixedBar",frozen],["trialBar",trial]]){
+        el(id).replaceChildren(...["correct","wrong","abstained","unscorable"].map(key=>{
+            const bar=document.createElement("span");
+            bar.className=key;bar.style.width=(100*data[key]/data.total)+"%";
+            return bar;
+        }));
+    }
+}
+function drawGeometry() {
+    if (!info) return;
+    const example=info.geometry_examples[Number(el("scenario").value)], canvas=el("geometry");
+    if (!example) return;
+    const time=Number(el("geometryTime").value), ratio=window.devicePixelRatio||1;
+    el("timeValue").textContent=time.toFixed(1)+" ms";
+    const statuses={PREDICTED_BAT_FIRST:types.BAT_FIRST,PREDICTED_PAD_FIRST:types.PAD_FIRST,UNCERTAIN:types.UNCERTAIN};
+    const [status,color]=statuses[example.class]||["No collision",""];
+    el("geometryCall").textContent=status;el("geometryCall").className="geometry-result "+color;
+    for(const [key,id] of [["BAT","batTime"],["PAD","padTime"]]){
+        const [first,last]=example.contact_bounds_ms[key];
+        el(id).textContent=first==null?"Clear":last==null?first.toFixed(1)+" ms or later":first.toFixed(1)+"–"+last.toFixed(1)+" ms";
+    }
+    const box=canvas.getBoundingClientRect(), w=box.width, h=box.height;
+    canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+    const ctx=canvas.getContext("2d");ctx.scale(ratio,ratio);
+    const scale=Math.min(w/2.75,h/1.75);
+    const project=([x,y,z])=>[w/2+(x-1)*scale*.89-z*scale*.45, h*.73-x*scale*.12-y*scale*.92-z*scale*.25];
+    function line(a,b,color,width=1){ctx.beginPath();ctx.moveTo(...project(a));ctx.lineTo(...project(b));ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();}
+    function sphere(center,radius,fill){
+        const [x,y]=project(center), r=radius*scale;
+        const gradient=ctx.createRadialGradient(x-r*.25,y-r*.3,r*.08,x,y,r);
+        gradient.addColorStop(0,"#f2f7ef");gradient.addColorStop(.35,fill);gradient.addColorStop(1,"#24342c");
+        ctx.fillStyle=gradient;ctx.beginPath();ctx.arc(x,y,r,0,2*Math.PI);ctx.fill();
+    }
+    for(let x=0;x<=2;x+=.25)line([x,0,-.65],[x,0,.65],"#344a40");
+    for(let z=-.6;z<=.61;z+=.2)line([0,0,z],[2,0,z],"#344a40");
+    const colors={ball:"#f6e3aa",bat:"#a9d7ee",pad:"#b8f48d"}, label={ball:"Ball",bat:"Bat proxy",pad:"Pad proxy"};
+    const t=time/example.horizon_ms;
+    const centers=Object.entries(example.volumes).map(([name,volume])=>{
+        line(volume.start,volume.end,name==="ball"?"#c8bba0":"#62766a",name==="ball"?1.6:1);
+        return [name,volume.start.map((v,i)=>v+t*(volume.end[i]-v)),volume.radius_m];
+    });
+    centers.sort((a,b)=>b[1][2]-a[1][2]);
+    for(const [name,center,radius] of centers)sphere(center,radius,colors[name]);
+    ctx.font="12px Segoe UI";
+    const legendWidth=(w-28)/3;
+    for(const [i,name] of ["ball","bat","pad"].entries()){
+        const x=14+i*legendWidth;ctx.fillStyle=colors[name];ctx.fillRect(x,h-19,7,7);
+        ctx.fillStyle="#edf5ef";ctx.fillText(label[name],x+12,h-12);
+    }
+}
 async function start(){
     try{
         info=replay ? replay.metadata : await load("/api/replay");
         el("source").textContent=info.source+" · "+info.version+(replay?" · Offline":"");
         el("low").textContent="Pad ≤ "+(1-info.threshold).toFixed(2);
         el("high").textContent="Bat ≥ "+info.threshold.toFixed(2);
+        for(const [i,example] of info.geometry_examples.entries())
+            el("scenario").add(new Option(example.name,String(i)));
+        compareThreshold();drawGeometry();
         for(const [i,delivery] of info.deliveries.entries()){
             el("select").add(new Option("Delivery "+delivery.label,String(i)));
             const button=document.createElement("button");
@@ -165,7 +279,12 @@ el("play").addEventListener("click",()=>{
     running=true;el("play").textContent="Pause";
     select(index+1<info.deliveries.length?index+1:0);
 });
+el("split").addEventListener("change",compareThreshold);
+el("thresholdSlider").addEventListener("input",compareThreshold);
+el("scenario").addEventListener("change",()=>{el("geometryTime").value="0";drawGeometry();});
+el("geometryTime").addEventListener("input",drawGeometry);
 new ResizeObserver(draw).observe(el("track"));
+new ResizeObserver(drawGeometry).observe(el("geometry"));
 start();
 </script>
 </body>

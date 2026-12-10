@@ -180,3 +180,68 @@ produced. A calibrated stereo pair or camera intrinsics and enough verified,
 well-distributed reference points would let us triangulate and check the fit by
 reprojecting held-out landmarks before evaluating the collision.
 [Stereo diagnostic](tables/delivery_12_stereo_feasibility.csv)
+
+### Whole-set 3D readiness
+
+All 68 supplied deliveries are included in the stereo inventory. Sixty-three have
+both phone clips, 60 have a tracked contact marker inside both clips, and 62
+have at least one bounce or contact marker with an overlapping review window.
+These counts use video metadata. A marker lying inside both files does not
+establish frame synchronisation or a visible collision. For each shared window,
+the screening script decodes a nominal frame pair and counts candidate static
+matches after excluding the central action region. The app behind-bowler videos
+remain outside this stereo pair because their clock mapping is unverified.
+
+No verified metric camera geometry, reliable frame synchronisation, or registered
+moving bat/pad volumes were available to run a measured collision sweep on any of
+these deliveries. The demo's synthetic sweep results are separate from this
+readiness audit and the frozen live model. Delivery 40 appears in the footage
+inventory only. Its label remains disputed and excluded from the model.
+[Per-delivery stereo readiness](tables/stereo_dataset_feasibility.csv)
+
+### Stump-plane and bounce alignment attempt
+
+On delivery 12, the target stumps were visible in both frame-80 views. I marked
+the three visible stump tops and bases and fitted the stump plane separately in
+each camera using nominal height and provisional post-centre spacing. The
+in-sample residuals were 0.74 px and 0.24 px. All six reference points are
+coplanar, so those residuals only describe the fit on the wicket plane. The
+images show multiple training-lane markings and movable wickets. I could not
+verify common crease intersections at known offsets from the target wicket in
+both views. No out-of-plane control points or lens calibration were established.
+[Stump-plane fit](tables/stump_plane_calibration_probe.csv)
+
+For deliveries 4, 12, 38 and 51, I subtracted the bracketed bounce time in the
+iPhone 17 clip from that in the iPhone 15 clip. All four possible offset ranges
+were about 67 ms wide. Delivery 12 gives −29.933 to +36.767 ms. These ranges can
+locate a review window, but cannot establish the frame pairing needed to
+distinguish contacts a frame apart. No point offset was imposed.
+
+The full-set gate evaluated footage availability, contact-window coverage and
+bounce timing. Five deliveries lack a second phone view. Three more lack a
+two-view contact window. The remaining 60 lack verified metric calibration and
+contact-frame sync. Zero passed for a measured collision sweep, so the collision
+result remains unavailable for all 68. [Collision gate](tables/stereo_collision_gate.csv)
+
+### Delivery 12 calibration from Arc's 3D ball track
+
+I matched ball centroids in both phone views to interpolated Arc positions.
+For each camera I searched clock offsets consistent with the visible bounce
+bracket and the Arc bounce-onset sample interval. I fitted a provisional camera
+projection to ten pre-contact points, held out two pre-contact points, and kept
+the four frames around and after contact out of camera fitting.
+
+The approximate image-space bounce estimates differed by 7.7 ms between
+phones. Their accuracy remains unverified. The bounce constraints still allow
+about 42 ms of camera-to-Arc offset in each view before choosing a fit. The
+provisional projections missed the held-out pre-contact points by 36.7 px RMS
+on iPhone 15 and 32.8 px on iPhone 17. On the excluded contact frames, the
+residuals were 29.9 px and 59.3 px RMS. The ball-track fit did not establish
+calibration precise enough to test blade clearance or pad contact.
+
+Using Arc positions as control points also ties this calibration to the
+accuracy of the Arc tracker. It could support offline geometry alongside
+independent video labels, with separate checks of the camera solution. No
+delivery was promoted through the 3D gate from this pilot, so no measured
+collision sweep ran. [Camera probe](tables/delivery_12_arc_camera_probe.csv)
+· [Frame correspondences](tables/delivery_12_arc_camera_pairs.csv)
