@@ -178,3 +178,28 @@ session with all the bat-first cases remains unscorable. The summary model remai
 the submission baseline. Delivery 40 was excluded, and the 11 December test data
 was unused.
 [Paired predictions](outputs/tables/arc_contact_feature_comparison.csv)
+
+### Position-only, quality-screened trajectory comparison
+
+This experiment reads position samples from the same tag around Arc's tracked
+contact marker. It uses no acceleration or acceleration-derived event selection.
+It retains the existing 45 and 75 ms trajectory fits, 8 ms contact guard, 15 ms
+gap limit, minimum sample coverage and 5 cm heuristic screen. The screen checks
+both fit windows for meaningful and consistent changes. Seventeen of 37 deliveries
+passed it, and 16 also supplied the summary model's inputs.
+
+Both the summary and augmented classifiers were also fitted and evaluated on
+identical trajectory-eligible subsets of the original folds. In the within-session
+ordered blocks, the matched summary and original models each produced five correct,
+three incorrect and three uncertain results on the 11 eligible deliveries. Adding
+speed and direction changes produced four correct, four incorrect and three
+uncertain results. The additional error was a bat-first delivery called pad-first.
+In the held-out-session diagnostic only five trajectory-eligible pad-first deliveries
+were scorable. The current model made three wrong calls and abstained twice. The
+matched summary made four wrong calls and abstained once. The trajectory model
+made five wrong calls. No held-out bat-first fold was trainable.
+
+The added features did not improve either diagnostic. The submitted summary
+model remains unchanged. Delivery 40 and the unseen match data were excluded.
+[Trajectory fit quality](outputs/tables/arc_contact_marker_trajectory_fits.csv)
+· [Paired comparison](outputs/tables/arc_trajectory_only_comparison.csv)
