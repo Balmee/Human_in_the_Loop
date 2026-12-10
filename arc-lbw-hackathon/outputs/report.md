@@ -245,3 +245,21 @@ independent video labels, with separate checks of the camera solution. No
 delivery was promoted through the 3D gate from this pilot, so no measured
 collision sweep ran. [Camera probe](tables/delivery_12_arc_camera_probe.csv)
 · [Frame correspondences](tables/delivery_12_arc_camera_pairs.csv)
+
+### Reviewer reconciliation and follow-up on omitted deliveries
+
+The supplied `ball connection.txt` is the reviewer reference for contact order
+on 38 deliveries. It confirms 24 pad-first and 14 bat-first labels, including
+seven bat-then-pad sequences. Delivery 40 remains disputed because the previous
+visual interpretation differs. The source provides no sensor-clock contact times.
+
+For the 30 omitted deliveries, 26 had two phone views suitable for screening.
+I inspected their extracted frame sequences and, where the local frames did not
+resolve the strike, wider context. Four lacked a pair of phone views.
+Delivery 4 again showed the ball meeting the lifted pad with the blade above
+its path, consistent with the existing video-only observation. It remains
+separate from the reviewer-confirmed set. Delivery 55 had an incoming ball but
+its path through the bat/pad region did not establish the first surface.
+The other uncertain cases remain unknown. This follow-up produced no new
+confirmed training labels and did not change the frozen model.
+[Delivery reconciliation](tables/contact_review_reconciliation.csv)
