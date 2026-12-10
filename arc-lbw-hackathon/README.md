@@ -1,7 +1,7 @@
 # Arc LBW hackathon
 
 See [Real-match LBW checkpoints](REAL_MATCH_PLAN.md) for the 11 December Arc
-validation plan and swept-sphere baseline design. On receipt, point the inventory
+validation plan and moving-mesh collision design. On receipt, point the inventory
 tool at the frozen raw-data directory and a separate output directory:
 
 ```powershell
@@ -30,6 +30,8 @@ Run `train_arc_contact.py` to reproduce the development fit and grouped checks.
 The model requires speed, bounce and tracked-contact times, bounce coordinates
 and contact coordinates. It abstains for missing or invalid inputs and for
 scores strictly between 0.35 and 0.65. The score is uncalibrated.
+The live result now labels the source and calibration status. Do not use the
+ball-only score as calibrated confidence; the session data cannot calibrate it.
 Omitting `--model` runs the evidence-only baseline.
 
 To map and replay the supplied SQLite snapshot with zero video inputs, run:
@@ -152,6 +154,89 @@ and `min_ray_angle_deg` from the calibration and timing evidence. Each
 `landmarks` for any visible `ball`, `bat_top`, `bat_bottom`, `pad_top`
 and `pad_bottom`. Missing landmarks are reported explicitly. Outputs provide
 3D points and their quality checks for offline review before a collision sweep.
+
+To propagate measurement uncertainty, add an `uncertainty_bounds` object with
+bounded per-coordinate `pixel_error_bound_px`, held-out-supported
+`camera_error_bound_m`, and `max_landmark_speed_m_s`. Accepted landmarks then
+include `xyz_error_bound_m` from pixel sensitivity, camera error and frame skew
+times speed. Pixel sensitivity uses a first-order linearization, which must be
+checked against held-out metric controls before using the result as a conservative
+bound.
+
+Fit intrinsics and the paired camera pose from synchronized calibration-board
+views with `calibrate_stereo.py`. Its output is in camera 1's metric frame and is
+only a fit; add separate surveyed, non-coplanar held-out controls before using the
+matrices in reconstruction:
+
+Input JSON contains `image_size_px: [width, height]` and at least six `captures`.
+Each capture has corresponding `object_points_m`, `camera1_pixels` and
+`camera2_pixels` arrays in the same point order. Board coordinates are local metric
+coordinates for that board pose.
+
+```powershell
+python arc-lbw-hackathon/calibrate_stereo.py paired-board-views.json stereo-calibration.json
+python arc-lbw-hackathon/calibrate_stereo_check.py
+```
+
+For geometry-based collision ordering, prepare timestamped ball-centre keyframes
+and closed BAT/PAD triangle meshes at the same timestamps and in one metric frame.
+Include a position error bound per ball point and mesh pose, an alignment-time error
+bound, a pose source and the four evidence-quality flags. Follow
+[the capture protocol](COLLISION_CAPTURE_PROTOCOL.md), then run:
+
+```powershell
+python arc-lbw-hackathon/register_mesh_poses.py stereo-and-template-input.json collision-input.json
+python arc-lbw-hackathon/collision_geometry.py path/to/collision-input.json path/to/collision-result.json
+python arc-lbw-hackathon/collision_geometry_check.py
+python arc-lbw-hackathon/stereo_reconstruction_check.py
+python arc-lbw-hackathon/register_mesh_poses_check.py
+python arc-lbw-hackathon/stereo_collision_pipeline_check.py
+python arc-lbw-hackathon/calibrate_stereo_check.py
+python arc-lbw-hackathon/track_image_points_check.py
+```
+
+`register_mesh_poses.py` accepts stereo-reconstructed 3D points paired with named
+landmarks on local measured object models, fits a rigid pose per synchronized frame,
+and emits the meshes for the sweep. It consumes reviewed image tracks and preserves
+their provenance and per-frame error bounds.
+The end-to-end synthetic check exercises pixels through contact ordering.
+
+For seeded per-camera tracking, provide a reference frame, a range of frame indices,
+and named seed pixels for the ball and object landmarks, then run:
+
+```powershell
+python arc-lbw-hackathon/track_image_points.py tracking-seeds.json tracked-pixels.json
+python arc-lbw-hackathon/track_image_points_check.py
+```
+
+The tracking JSON has `video`, `camera`, `reference_frame_index`,
+`first_frame_index`, `last_frame_index`, and a `landmarks` map such as
+`{"ball_center": [u, v], "blade_tip": [u, v], "pad_top": [u, v]}`. Seed each
+camera separately.
+
+This uses pyramidal Lucas–Kanade flow with forward/backward and patch-error gates;
+it stops following a landmark after it is lost and requires manual review. Its
+forward/backward residual is a tracking diagnostic, not a calibrated pixel-error
+bound. Pair the two camera tracks only after frame synchronization is verified.
+
+The solver compares earliest possible contact intervals with guaranteed-by times.
+It feeds the existing live adapter through its optional `collision_geometry` field;
+unverified geometry stays `UNCERTAIN`. The supplied videos do not yet have a passing
+metric calibration and synchronization package, so they cannot produce a real
+measured collision call. Keep the reviewer labels separate from visual ground truth
+with this inventory:
+
+```powershell
+python arc-lbw-hackathon/contact_reference_inventory.py arc-lbw-hackathon/outputs/tables/contact_reference_inventory.csv
+```
+
+Check the saved grouped fold predictions against a requested maximum wrong-call
+rate. This reports viable threshold candidates but does not fit or select a
+production threshold:
+
+```powershell
+python arc-lbw-hackathon/risk_coverage_report.py arc-lbw-hackathon/outputs/tables/risk_coverage_10pct.csv --max-error-rate 0.10
+```
 
 Run `python arc-lbw-hackathon/stereo_dataset_check.py` to screen all supplied
 deliveries for usable phone views, shared marker windows and possible static

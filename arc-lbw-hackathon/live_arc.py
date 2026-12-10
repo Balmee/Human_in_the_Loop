@@ -62,10 +62,31 @@ def evaluate(delivery, model=None):
         flags.append("tracked_contact_precedes_bounce")
     if would_hit is None:
         flags.append("arc_stump_projection_unavailable")
-    contact_class, score = "UNCERTAIN", None
-    if model is None:
+    contact_class, score, source = "UNCERTAIN", None, "none"
+    geometry = delivery.get("collision_geometry")
+    if geometry is not None:
+        valid_geometry = (isinstance(geometry, dict) and
+                          geometry.get("model") == "moving_triangle_mesh_finite_ball_v1" and
+                          geometry.get("schema_version") == 1 and
+                          geometry.get("measured_video_evidence") is True and
+                          geometry.get("abstention_reasons") == [])
+        geometry_class = geometry.get("class") if isinstance(geometry, dict) else None
+        if valid_geometry and geometry_class in {"PREDICTED_BAT_FIRST", "PREDICTED_PAD_FIRST"}:
+            contact_class = "BAT_FIRST" if geometry_class == "PREDICTED_BAT_FIRST" else "PAD_FIRST"
+            source = "registered_video_geometry"
+        elif valid_geometry and geometry_class == "NO_COLLISION_IN_HORIZON":
+            flags.append("no_collision_in_geometry_horizon")
+            source = "registered_video_geometry"
+        else:
+            flags.append("collision_geometry_unverified_or_uncertain")
+            if isinstance(geometry, dict) and isinstance(geometry.get("abstention_reasons"), list):
+                flags.extend(f"collision_geometry:{reason}"
+                             for reason in geometry["abstention_reasons"])
+            source = "registered_video_geometry"
+    elif model is None:
         flags.append("ball_only_contact_order_unvalidated")
     else:
+        source = "ball_only_model"
         features = contact_features(delivery)
         if features is None:
             flags.append("required_model_features_missing_or_invalid")
@@ -78,8 +99,10 @@ def evaluate(delivery, model=None):
             threshold = model["score_threshold"]
             if score >= threshold:
                 contact_class = "BAT_FIRST"
+                source = "ball_only_model"
             elif score <= 1 - threshold:
                 contact_class = "PAD_FIRST"
+                source = "ball_only_model"
             else:
                 flags.append("contact_score_in_abstention_band")
     decision = "INCONCLUSIVE"
@@ -87,12 +110,22 @@ def evaluate(delivery, model=None):
         decision = "NOT_LBW_ON_CONTACT_ORDER"
     elif contact_class == "PAD_FIRST" and would_hit is not None:
         decision = "LBW_CANDIDATE" if would_hit else "NOT_LBW_ON_TRAJECTORY"
+    model_score_calibrated = (model.get("score_calibrated") is True
+                              if source == "ball_only_model" else None)
+    model_calibration_status = None
+    if source == "ball_only_model":
+        model_calibration_status = (model.get("calibration_status") or
+                                    "uncalibrated_no_session_level_calibration")
     return {"delivery_id": identifier, "speed_mph": speed, "release_t_ms": release,
             "bounce_t_ms": bounce, "pitched_xz_m": pitch,
             "tracked_contact_t_ms": contact, "tracked_contact_xyz_m": position,
             "bounce_to_tracked_contact_ms": contact - bounce if None not in (bounce, contact) else None,
             "arc_would_hit_stumps": would_hit, "contact_class": contact_class,
-            "contact_model_version": model["version"] if model else None,
+            "contact_class_source": source,
+            "contact_model_score_calibrated": model_score_calibrated,
+            "contact_model_calibration_status": model_calibration_status,
+            "contact_model_version": (geometry.get("model") if source == "registered_video_geometry"
+                                       else model["version"] if model else None),
             "bat_first_model_score": score, "prototype_result": decision, "quality_flags": flags}
 
 

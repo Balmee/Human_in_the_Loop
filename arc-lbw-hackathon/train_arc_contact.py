@@ -22,7 +22,9 @@ def fit(rows):
     return {"version": "arc-summary-logistic-v1", "features":
             ["speed_mph", "bounce_to_tracked_contact_ms", "pitched_x_m", "pitched_z_m",
              "contact_x_m", "contact_y_m", "contact_z_m"],
-            "score_threshold": THRESHOLD, "mean": scaler.mean_.tolist(),
+            "score_threshold": THRESHOLD, "score_calibrated": False,
+            "calibration_status": "insufficient_independent_mixed_sessions",
+            "mean": scaler.mean_.tolist(),
             "scale": scaler.scale_.tolist(), "weights": fitted.coef_[0].tolist(),
             "intercept": float(fitted.intercept_[0])}
 

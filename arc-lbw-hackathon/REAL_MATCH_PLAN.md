@@ -21,18 +21,18 @@ end-to-end LBW performance require separate reference labels and denominators.
 | 2. Verify labels and timing | Existing review workflow ready. Match verification pending. | Record two-angle visibility, reviewer agreement and provenance, drift and alignment brackets, and inclusion reasons. Keep human reference labels separate from machine and operator outputs. |
 | 3. Reconstruct the 3D ball state | Existing fit is exploratory. Match calibration pending. | Confirm units, clock, tag placement and frame. Fit multiple valid pre-contact points only. Record position, velocity, fit residuals and uncertainty alongside the prediction timestamp. |
 | 4. Register collision geometry | Pending calibrated geometry. | Establish radius, moving bat and pad poses, their registration to the ball frame, pose coverage and uncertainty. Inspect overlays and known reference points. |
-| 5. Predict earliest collision | Planned. Synthetic cases can run before Arc data arrives. | Implement short-horizon finite-radius continuous collision queries against simple moving shapes. Test moving contacts, near misses, tunnelling and ties. Abstain for insufficient pose coverage, uncertain timing or competing contact intervals. |
+| 5. Predict earliest collision | Moving triangle-mesh sweep implemented; synthetic checks pass. Real calibrated camera poses, synchronization and mesh registration are unavailable. | Supply timestamped ball centres and closed BAT/PAD meshes in one metric frame with spatial and clock-error bounds. Compare earliest possible contact with the other object's guaranteed-by time. |
 | 6. Evaluate on real deliveries | Pending eligible held-out deliveries. | Freeze code, thresholds, calibration rules and eligibility before unblinding outcomes. Compare sensor-only, collision-only and combined outputs on the same deliveries. Report verified class counts, coverage, abstentions and per-class results where supported. |
 | 7. Integrate and demonstrate | Existing stump adapter smoke-tested with synthetic inputs. | Join real Arc stump outputs by stable delivery ID. Show contact evidence, geometry, projection, rule eligibility and final interpretation. Report any missing evidence and review failures. |
 
 ## 3D baseline design
 
-Use a spherical ball, a simplified oriented bat volume and pad capsules. Predict
-from a short pre-contact trajectory fit, interpolate calibrated poses, and sweep
-the finite-radius ball continuously between time steps. Export each object's earliest
-plausible contact interval, ball centre, pose source, horizon and model version.
-A burst of acceleration and a swept-sphere intersection are separate evidence.
-Both remain separate from the verified video label and Arc stump prediction.
+Use the finite-radius ball against timestamped, closed triangle meshes for the bat
+and pad. Interpolate calibrated vertices between adjacent frames. Compare each
+object's earliest possible contact interval with the other object's guaranteed-by
+time after adding localization, pose and timing error bounds. A swept collision and
+an accelerometer burst are separate evidence. Both remain separate from the verified
+video label and Arc stump prediction.
 
 Test the effects of uncertainty in ball position, velocity, object poses and clocks.
 Confirm the match-data position error with Arc before choosing a bound. If feasible
@@ -243,3 +243,36 @@ versus 3 correct, 5 wrong and 7 abstentions for the baseline. The 22-delivery
 held-out mixed-session fold remains unscorable. The fallback was not enabled
 for submission. Delivery 40 was excluded and the unseen test was unused.
 [Reduced-input results](outputs/tables/arc_reduced_input_summary.csv)
+
+## Geometry-first implementation and evidence status
+
+The new offline path reconstructs points from calibrated stereo projections,
+registers measured local BAT/PAD meshes to named 3D landmark tracks with rigid
+least-squares poses, then sweeps the finite-radius ball against the moving meshes.
+It reports earliest possible intervals and guaranteed-by times with summed spatial
+and alignment-time bounds. The live adapter accepts this result and only uses a
+geometry class when its calibration, synchronization, registration and pre-contact
+fit gates pass.
+
+Synthetic checks cover moving-mesh contact, order swaps, near misses, overlap,
+large timing error, pose registration, stereo error propagation and the full
+pixel-to-collision handoff. These checks establish engineering behavior only.
+They do not validate camera tracking or collision order in the supplied footage.
+The new seeded optical-flow utility tracks manually selected ball, blade and pad
+image points in each camera with forward/backward quality checks; it stops on a
+lost point and marks every pixel error estimate as uncalibrated. No tracks were
+generated from the existing videos because seed locations, calibration and
+verified frame pairing are absent.
+The current data inventory has 24 reviewer pad-first and 14 reviewer bat-first
+labels, but only one session contains both classes; one bat-first label conflicts
+with the video review. There are two resolved delivery-level video references and
+one disputed reference, zero timed video references, and zero measured 3D collision
+results. See [reference inventory](outputs/tables/contact_reference_inventory.csv).
+
+An illustrative 10% selective-error target with a 95% Wilson upper bound has no
+eligible threshold in the saved grouped predictions. The within-session split is
+not session-independent, and held-out-session scores cover only pad-first cases.
+No production threshold or probability calibration is supported. See
+[risk/coverage report](outputs/tables/risk_coverage_10pct.csv). New synchronized
+captures, reviewed pixel tracks and independently labelled sessions remain needed
+to produce a measured real-delivery prediction.
