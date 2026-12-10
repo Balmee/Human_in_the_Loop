@@ -276,3 +276,9 @@ No production threshold or probability calibration is supported. See
 [risk/coverage report](outputs/tables/risk_coverage_10pct.csv). New synchronized
 captures, reviewed pixel tracks and independently labelled sessions remain needed
 to produce a measured real-delivery prediction.
+
+### Depth-two tree and video pad baseline
+
+The depth-two tree made 9 correct calls, 12 errors and 1 abstention in the mixed-session check. The full logistic model had 7 correct, 6 errors and 9 abstentions, and the reduced logistic model had 7 correct, 5 errors and 10 abstentions. Retain these [paired predictions](outputs/tables/arc_tree_comparison.csv) for the next model review.
+
+The [side-on crops](outputs/figures/pad_reference_views.jpg) show colour and motion candidates relative to manually outlined pads on deliveries 4, 12 and 40. Candidate overlap is visible in all three selected positive brackets. Its false-positive rate is unknown. Delivery 40 has conflicting first-contact labels. The offline [Arc pad baseline](pad_reference_experiment.py) uses only Arc features for inference and defaults to bat below the pad threshold or with missing required inputs. Holding all three references out of fitting gave bat defaults for 4 and 12 and a pad call for 40. No reference passed the trajectory quality screen. The grouped mixed-session check detected 1 of 9 reviewer pad-first deliveries and called 4 of 13 bat-first deliveries pad-first. Keep default calls identifiable in the [evaluation data](outputs/tables/pad_default_bat_checks.csv).
