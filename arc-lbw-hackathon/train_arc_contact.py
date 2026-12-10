@@ -40,7 +40,7 @@ def evaluate_fold(name, fold, training, validation):
                "training_deliveries": len(fit_rows)}
 
 
-def main():
+def load_training_rows():
     output = ROOT / "outputs"
     tables = output / "tables"
     data = {row["delivery_id"]: row for row in read_csv(tables / "delivery_quality.csv")}
@@ -57,19 +57,29 @@ def main():
         rows.append({"delivery": int(row["delivery"]), "actual": row["reviewer_first_contact"],
                      "session_id": data[key]["session_id"], "record": records[key]})
     rows.sort(key=lambda row: row["delivery"])
+    return rows
+
+
+def development_folds(rows):
     groups = {key: list(group) for key, group in groupby(
         sorted(rows, key=lambda row: row["session_id"]), key=lambda row: row["session_id"])}
-    checks = []
     for key, validation in groups.items():
         training = [row for row in rows if row["session_id"] != key]
-        checks.extend(evaluate_fold("held_out_session", key, training, validation))
+        yield "held_out_session", key, training, validation
     mixed = [group for group in groups.values() if len({row["actual"] for row in group}) == 2]
     for group in mixed:
         for fold, indices in enumerate(np.array_split(np.arange(len(group)), 3), 1):
             held_out = set(indices.tolist())
-            checks.extend(evaluate_fold("within_session_ordered_blocks", fold,
-                                        [row for i, row in enumerate(group) if i not in held_out],
-                                        [row for i, row in enumerate(group) if i in held_out]))
+            yield ("within_session_ordered_blocks", fold,
+                   [row for i, row in enumerate(group) if i not in held_out],
+                   [row for i, row in enumerate(group) if i in held_out])
+
+
+def main():
+    output = ROOT / "outputs"
+    tables = output / "tables"
+    rows = load_training_rows()
+    checks = [result for fold in development_folds(rows) for result in evaluate_fold(*fold)]
     write_csv(tables, "arc_contact_training_checks", checks)
     fit_rows = [row for row in rows if contact_features(row["record"]) is not None]
     model = fit(fit_rows)

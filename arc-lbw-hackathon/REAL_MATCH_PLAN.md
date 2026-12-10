@@ -149,3 +149,32 @@ Run the live adapter with the exported model explicitly enabled. Preserve frozen
 predictions and report test coverage and errors once independent tomorrow labels
 are available. The model is experimental and the current checks give no basis for
 a reliable match-day contact-order claim.
+
+### Contact-window feature comparison
+
+The augmented experiment uses the closest detected acceleration candidate within
+50 ms of Arc's generic contact marker. It adds peak acceleration, the change in
+fitted speed and direction, and flags for clipping and trajectory support. Missing
+numeric fields use training-fold medians and missingness indicators. Candidate
+selection uses no contact labels or video timestamps. The comparison reuses the
+summary model's splits, regularisation, class weights and abstention threshold.
+It uses post-contact samples and therefore assumes the feed supplies those samples
+with enough time to calculate the fits.
+
+| Development check | Model | Correct | Incorrect | Abstained | Unscorable fold |
+|---|---|---:|---:|---:|---:|
+| Held-out sessions | Summary | 3 | 5 | 7 | 22 |
+| Held-out sessions | Augmented | 6 | 7 | 2 | 22 |
+| Ordered blocks in mixed session | Summary | 7 | 6 | 9 | 0 |
+| Ordered blocks in mixed session | Augmented | 8 | 9 | 5 | 0 |
+
+Peak acceleration was available for 24 of 37 labelled deliveries. Twenty selected
+windows were clipped. Speed and direction changes were available for 18 deliveries,
+and 12 selected windows passed the trajectory support screen. The augmented model
+called more deliveries but also made more errors in both checks. In the mixed
+session it increased bat-first calls incorrectly reported as pad-first from two
+to three and reduced accuracy among calls from 7/13 to 8/17. The held-out
+session with all the bat-first cases remains unscorable. The summary model remains
+the submission baseline. Delivery 40 was excluded, and the 11 December test data
+was unused.
+[Paired predictions](outputs/tables/arc_contact_feature_comparison.csv)

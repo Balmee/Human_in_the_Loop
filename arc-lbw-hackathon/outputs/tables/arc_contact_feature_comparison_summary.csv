@@ -1,0 +1,5 @@
+protocol,model,total,unscorable,calls,correct,incorrect,abstentions,coverage_on_scorable,accuracy_when_called,bat_called_pad,pad_called_bat
+held_out_session,summary,37,22,8,3,5,7,0.5333333333333333,0.375,0,5
+held_out_session,summary_plus_contact_window,37,22,13,6,7,2,0.8666666666666667,0.46153846153846156,0,7
+within_session_ordered_blocks,summary,22,0,13,7,6,9,0.5909090909090909,0.5384615384615384,2,4
+within_session_ordered_blocks,summary_plus_contact_window,22,0,17,8,9,5,0.7727272727272727,0.47058823529411764,3,6
