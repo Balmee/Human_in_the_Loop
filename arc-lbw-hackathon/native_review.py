@@ -11,17 +11,21 @@ import numpy as np
 from audit import ROOT
 
 
-def native_review(row, marker, before, after, crop=None):
-    path = ROOT.parent / row["file"]
+def frame_elapsed_s(path):
     probe = subprocess.run(
         ["ffprobe", "-v", "error", "-select_streams", "v:0", "-show_frames",
          "-show_entries", "frame=best_effort_timestamp_time", "-of", "json", str(path)],
         check=True, capture_output=True, text=True)
     pts = np.array([float(f["best_effort_timestamp_time"]) for f in json.loads(probe.stdout)["frames"]])
-    elapsed = pts - pts[0]
+    return pts - pts[0]
+
+
+def native_review(row, marker, before, after, crop=None):
+    path = ROOT.parent / row["file"]
+    elapsed = frame_elapsed_s(path)
     target = float(row[f"{marker}_video_s"])
     center = int(np.argmin(abs(elapsed - target)))
-    start, end = max(0, center - before), min(len(pts) - 1, center + after)
+    start, end = max(0, center - before), min(len(elapsed) - 1, center + after)
     width, height = (640, 360) if crop is None else (crop[0], crop[1])
     transform = "scale=640:360" if crop is None else "crop=" + ":".join(map(str, crop))
     frames = subprocess.run(

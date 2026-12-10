@@ -1,5 +1,54 @@
 # Arc LBW hackathon
 
+See [Real-match LBW checkpoints](REAL_MATCH_PLAN.md) for the 11 December Arc
+validation plan and swept-sphere baseline design. On receipt, point the inventory
+tool at the frozen raw-data directory and a separate output directory:
+
+```powershell
+python arc-lbw-hackathon/intake.py path/to/raw arc-lbw-hackathon/outputs/real_match
+```
+
+For an Arc-only replay, run `python arc-lbw-hackathon/live_arc.py --replay`.
+The live adapter reads one normalized JSON object per line from stdin or an
+optional file argument. Example input:
+
+```json
+{"delivery_id":"example","speed_mph":52,"bounce_t_ms":1000,"contact_t_ms":1130,"contact_xyz_m":[1.8,0.6,0.1],"would_hit_stumps":true}
+```
+
+Only the ID is required. Times must share a millisecond clock, and coordinates are
+in metres. Adapt Arc's actual feed to this shape after intake. The adapter emits
+an evidence record per delivery and currently abstains on contact order.
+
+Enable the experimental fitted model explicitly:
+
+```powershell
+python arc-lbw-hackathon/live_arc.py --model arc-lbw-hackathon/outputs/arc_contact_model.json path/to/arc-input.jsonl
+```
+
+Run `train_arc_contact.py` to reproduce the development fit and grouped checks.
+The model requires speed, bounce and tracked-contact times, bounce coordinates
+and contact coordinates. It abstains for missing or invalid inputs and for
+scores strictly between 0.35 and 0.65. The score is uncalibrated.
+Omitting `--model` runs the evidence-only baseline.
+
+To map and replay the supplied SQLite snapshot with zero video inputs, run:
+
+```powershell
+python arc-lbw-hackathon/replay_arc_sqlite.py
+python arc-lbw-hackathon/live_arc.py arc-lbw-hackathon/outputs/arc_ball_only_input.jsonl
+```
+
+The mapper takes speed and impact coordinates from `deliveries` and resolves
+release, bounce and generic contact times by uniquely joining each marker index
+to `samples.idx` within the delivery. Pitched coordinates give x and z.
+Contact coordinates give x, y and z. Raw position and acceleration sample counts
+describe input coverage. The normalized summary input uses the tracked markers
+and coordinates, with no raw waveform classification. The export has no dedicated
+stump projection, so that field is absent from the available-data count.
+See [per-delivery replay](outputs/tables/arc_ball_only_replay.csv) and
+[coverage totals](outputs/tables/arc_ball_only_coverage.csv).
+
 From the repository root in PowerShell, with Python 3.13 and FFmpeg and FFprobe on PATH:
 
 ```powershell
@@ -63,3 +112,11 @@ from both phones with decoded presentation timestamps. For a contact crop, pass
 when the footage resolves the contact label. Timing eligibility still requires a
 verified sensor-clock mapping and a first-contact timestamp. Refresh the comparison
 tables with `video_validation.py --reuse-audit --compare-only`.
+
+Run `python arc-lbw-hackathon/video_review_queue.py` to rebuild
+`outputs/tables/video_review_queue.csv` after updating the landmark or annotation tables.
+Start with the visually verified contact that still needs a clock landmark, then the
+deliveries with a pitch bounce already bracketed in both views. The screening rows identify
+clips where the estimated bounce and contact fall inside both phone files. Those rows
+still need visual review. The width of a visible bounce bracket measures frame-review
+resolution. Clock uncertainty has its own column and stays blank when unmeasured.

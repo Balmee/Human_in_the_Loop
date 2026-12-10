@@ -1,0 +1,151 @@
+# Real-match LBW checkpoints
+
+The supplied `lbw.sqlite` and its footage are test material. The 11 December Arc
+delivery is a second, unseen test at submission. The supplied test set has already
+been inspected to check data quality, timing and the live interface. It has three
+visually verified pad-only references, zero verified bat-first references, and one
+local interval comparison. The baseline abstained on all three references.
+Keep both sets out of fitting and threshold selection. Use an independently labelled
+training set for those steps. None is currently available in the working data.
+
+The real-match demo must show first relevant contact, Arc's stump projection and
+the resulting LBW interpretation for the same delivery. A full LBW determination
+also requires the applicable match-rule inputs and an independently verified outcome.
+If Arc supplies only contact evidence and stump projection, the demo can report
+an LBW candidate with the outstanding conditions shown. Contact-order and
+end-to-end LBW performance require separate reference labels and denominators.
+
+| Checkpoint | Status | Completion evidence |
+|---|---|---|
+| 1. Preserve and inventory | Intake tooling ready. Arc files pending. | Preserve source paths and bytes, record SHA-256 and metadata, inspect schemas, and document stable delivery IDs and joins across files. Store the manifest and data dictionary outside raw data. |
+| 2. Verify labels and timing | Existing review workflow ready. Match verification pending. | Record two-angle visibility, reviewer agreement and provenance, drift and alignment brackets, and inclusion reasons. Keep human reference labels separate from machine and operator outputs. |
+| 3. Reconstruct the 3D ball state | Existing fit is exploratory. Match calibration pending. | Confirm units, clock, tag placement and frame. Fit multiple valid pre-contact points only. Record position, velocity, fit residuals and uncertainty alongside the prediction timestamp. |
+| 4. Register collision geometry | Pending calibrated geometry. | Establish radius, moving bat and pad poses, their registration to the ball frame, pose coverage and uncertainty. Inspect overlays and known reference points. |
+| 5. Predict earliest collision | Planned. Synthetic cases can run before Arc data arrives. | Implement short-horizon finite-radius continuous collision queries against simple moving shapes. Test moving contacts, near misses, tunnelling and ties. Abstain for insufficient pose coverage, uncertain timing or competing contact intervals. |
+| 6. Evaluate on real deliveries | Pending eligible held-out deliveries. | Freeze code, thresholds, calibration rules and eligibility before unblinding outcomes. Compare sensor-only, collision-only and combined outputs on the same deliveries. Report verified class counts, coverage, abstentions and per-class results where supported. |
+| 7. Integrate and demonstrate | Existing stump adapter smoke-tested with synthetic inputs. | Join real Arc stump outputs by stable delivery ID. Show contact evidence, geometry, projection, rule eligibility and final interpretation. Report any missing evidence and review failures. |
+
+## 3D baseline design
+
+Use a spherical ball, a simplified oriented bat volume and pad capsules. Predict
+from a short pre-contact trajectory fit, interpolate calibrated poses, and sweep
+the finite-radius ball continuously between time steps. Export each object's earliest
+plausible contact interval, ball centre, pose source, horizon and model version.
+A burst of acceleration and a swept-sphere intersection are separate evidence.
+Both remain separate from the verified video label and Arc stump prediction.
+
+Test the effects of uncertainty in ball position, velocity, object poses and clocks.
+Confirm the match-data position error with Arc before choosing a bound. If feasible
+bat and pad contact intervals overlap, or if a plausible earlier contact cannot be
+ruled out, return `UNCERTAIN`. Use `NO_COLLISION_IN_HORIZON` only when available
+geometry and time coverage support that result. Avoid using post-contact video
+or sensor observations to choose the prediction start or estimate pre-contact state.
+If video supplies model poses, preserve an independent review of the actual contact.
+
+## Run order for 11 December
+
+1. Inventory the delivered files and map delivery IDs. Confirm sensor placement,
+   units, coordinate frame, timebase, calibration, pose sources and Arc stump fields.
+2. Establish eligibility and reference-label provenance. Keep the final match or
+   session grouped and untouched for tuning. If only a single match is supplied,
+   use it as a single held-out test against development work done elsewhere.
+3. Freeze the scoring protocol and predictions before opening final reference labels
+   to the tuning workflow. Run all available baselines using identical evaluation IDs.
+4. Show counts and failure cases. If timing, 3D pose registration, or the verified
+   class balance is insufficient, show the reproducible pipeline and quantify what
+   could be evaluated. A successful synthetic collision test is engineering evidence.
+
+Checkpoints conclude with the changes, verification, open issues and proposed
+next sequence. Pause for review before starting that sequence.
+
+## Live operation without video
+
+Use the supplied test footage offline to establish reference labels and audit the
+observed ball metrics. Live input consists of Arc's
+ball speed, bounce and generic contact markers, contact coordinates, and stump
+projection where supplied. Raw ball samples and their timing are useful if Arc
+supplies them. Analysis over a post-contact window adds latency and depends on
+those samples being available. No camera is required by the live adapter.
+
+The three reviewed test deliveries are pad-only. Delivery 4 has a clipped
+candidate near the tracked contact with insufficient trajectory fits. Delivery 12
+has a clipped candidate compatible with the video timing bracket and a large fitted
+direction change whose trajectory screen did not pass. Delivery 40 has no detected
+candidate within 50 ms of the tracked contact marker. The marker tolerance is for
+triage. Only delivery 12 has the independent interval check. These examples
+establish that a pad strike can produce a strong peak or evade this detector.
+They provide no labelled bat-first comparison or basis for a hard speed, peak,
+bounce-to-contact or contact-position threshold.
+
+The standalone swept-sphere primitive tests linear relative motion against moving
+spherical proxies. Its synthetic tests cover bat-first, pad-first, near misses,
+missing geometry and overlapping bounds. Real bat and pad poses have not been
+registered to Arc's coordinate frame from the supplied footage. Ball coordinates
+alone do not supply those poses. Consequently geometry does not cast a live vote
+under the current feed. The live adapter abstains on contact order and preserves
+the independent stump projection and reason flags.
+
+If match-day video is unavailable, retain live outputs for later adjudication.
+A separately sourced contact-order reference could still support evaluation.
+Without one, report operational coverage, latency when measured, and abstentions.
+An umpire's overall decision alone does not establish which surface the ball hit first.
+
+The supplied SQLite test export has now been mapped and replayed without video
+for all 68 deliveries. The normalized input reproduces the same delivery decisions
+through the live JSONL interface. It gives an export-to-adapter mapping for the
+known schema. The new match feed schema and its stump-prediction fields still need
+verification at intake.
+
+### Reviewer labels for the supplied test set
+
+The later reviewer file covers 38 of the 68 deliveries. It identifies 24 pad-first
+and 14 bat-first deliveries, including seven explicit bat-then-pad sequences.
+Thirty deliveries were omitted. The import joins on Arc's delivery ID and keeps
+the original reviewer terms. The file provides contact order without timestamps,
+so it supports delivery-level comparison. It supplies no sensor-clock validation
+of individual impact windows.
+
+Delivery 40 has a reviewer disagreement. The supplied review says bat-first and
+the earlier visual review recorded pad-only. Keep that case flagged for adjudication
+before including it in a consensus reference set. The current sensor baseline
+abstains on all 38 reviewed deliveries. The labels are held with the supplied
+test set under its designated role.
+[Imported contact labels](outputs/tables/reviewer_contact_labels.csv)
+
+## Submission preflight
+
+Run `python arc-lbw-hackathon/submission_check.py` from the repository root. It
+checks the process-level JSONL contract, optional fields, timing flags, projection
+booleans, abstention and synthetic collision cases. It uses no test deliveries or
+footage. A passing preflight verifies the submission interface and geometry code
+under synthetic inputs. The submitted model has no fitted ball-only bat/pad
+classifier. The live baseline currently abstains on every contact-order decision.
+
+### Fitted ball-only baseline for the 11 December submission
+
+The user subsequently authorised training with the confirmed labels from the
+supplied export. Those deliveries are now development data. The 11 December
+feed remains the unseen test. Delivery 40 was excluded from fitting and every
+development check. The 37 other confirmed labels comprise 24 pad-first and
+13 bat-first deliveries. Delivery 66 has no bounce fields, leaving 36 complete
+deliveries for the final fit.
+
+The initial model uses standardised speed, bounce-to-contact duration, pitch x/z
+and tracked contact x/y/z. It uses class-balanced logistic regression with C=1 and
+a fixed 0.65 score threshold in either direction. The score is uncalibrated. Session,
+notes, video and stump outcomes are absent from the feature inputs. The recorded
+stump projection remains a separate decision input.
+
+All bat-first examples occur in one recording session. Holding it out leaves a
+single-class training set, so whole-session validation cannot establish bat-first
+performance. In the two pad-only session folds the model gave three correct pad
+calls, five bat calls and seven abstentions. In a separate within-session diagnostic
+using three ordered blocks on the mixed session, the model issued 13 calls on 22
+deliveries: seven correct bat calls, four incorrect bat calls on pad labels, and
+two incorrect pad calls on bat labels. Nine were uncertain. This is an exploratory
+diagnostic on inspected development data and shows substantial confusion.
+
+Run the live adapter with the exported model explicitly enabled. Preserve frozen
+predictions and report test coverage and errors once independent tomorrow labels
+are available. The model is experimental and the current checks give no basis for
+a reliable match-day contact-order claim.

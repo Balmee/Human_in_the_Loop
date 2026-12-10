@@ -102,3 +102,81 @@ unavailable). There are zero eligible event-time comparisons and no accuracy or
 confusion-matrix claim. The video label was assigned from the two clips independently
 of the sensor output, coach note and session category. It has not been reviewed by
 a second annotator. [Delivery validation](tables/video_delivery_validation.csv)
+
+## Delivery 40 timing follow-up and four-delivery batch
+
+Delivery 40's release and first bounce are outside both phone views. The ball remains
+in motion through the tracked net marker at 3.487 s. It then leaves the views without
+a clearly identifiable impact at the later raw acceleration change near 3.992 s.
+The pad strike remains a delivery-level reference with no independent sensor-clock
+timestamp. [Landmark review](tables/video_sync_landmarks.csv)
+
+Both phones were reviewed frame by frame for deliveries 4, 9, 11 and 12. In deliveries
+4 and 12 the ball deflects at the front pad while the bat stays above the ball path.
+Both were recorded as `PAD_ONLY` from the footage. Deliveries 9 and 11 have no
+resolvable strike at the mapped time and are `UNAVAILABLE`. These were single-reviewer
+video assessments independent of the coach notes, session categories and sensor outputs.
+
+On delivery 4 the visible bounce occurs 53–90 ms earlier than the tracker bounce
+marker across the two brackets. A raw acceleration change at 3.408–3.424 s is much
+closer to the visual bounce, but the two timing references disagree. On delivery 12,
+the visible bounce brackets contain both the tracker marker and the nearby clipped
+acceleration change. This supports local alignment at roughly frame resolution,
+with no exact sensor-clock contact time assigned.
+
+All three video-confirmed pad-only deliveries (4, 12 and 40) received `UNCERTAIN`
+from the sensor prototype. All three comparisons are abstentions. The other 65
+deliveries are excluded and zero timed contact matches are eligible for formal
+evaluation. [Delivery validation](tables/video_delivery_validation.csv)
+
+## Bat-first review and delivery 12 interval check
+
+Both phone views were reviewed around the mapped strike for deliveries 42, 44, 46,
+48, 49 and 52. Deliveries 42, 46 and 49 were ambiguous. The tighter native-frame
+crops for 49 show that the ball reaches the adjoining blade edge and lead pad, but
+the frames do not separate first contact. Deliveries 44, 48 and 52 had no resolvable
+strike in the examined windows. The six reviews yielded no verified bat-first label.
+[Review annotations](tables/video_annotations.csv)
+
+For the independently video-verified pad-only delivery 12, use native frames
+204–206 as the bounce bracket and 208–213 as the conservative contact bracket in
+each phone view. On the sensor side, use the interval from sample 328 to 329, when
+recorded magnitude rises from 0.34 to 3.20 around the bounce. Subtract the video
+bounce interval from the video contact interval and add the sensor bounce interval.
+This assumes the visual bounce and the sensor onset describe the same physical
+event and that any clock-rate difference over the short interval is negligible.
+Both camera bounds are computed from decoded presentation timestamps. Their
+intersection is 33.4–158.3 ms after sample 328.
+
+Only sensor event 2 overlaps both camera bounds. Its padded window is 85.0–119.7 ms
+after sample 328, and its above-threshold core is 99.0–108.2 ms. The candidate is
+clipped. This is one local timing-consistency check for a pad strike, with an interval
+roughly 125 ms wide. There is no exact contact timestamp or bat-versus-pad performance
+estimate. The formal point-timestamp comparison still excludes this delivery and the
+sensor contact-order output remains `UNCERTAIN`.
+[Interval comparison](tables/delivery_12_interval_comparison.csv)
+
+## Delivery 12 3D reconstruction feasibility
+
+I inspected cropped native frames 205–215 from both phones. The ball approaches
+the front pad. In the iPhone 15 view it reaches the pad's outline near frame 210
+and then moves away. In the iPhone 17 view it appears against the front pad by
+frame 211. The blade stays visibly above the path in both sequences. This supports
+the existing video-only `PAD_ONLY` label. Frame times are relative to each clip
+and the views have no verified sub-frame alignment.
+
+No camera intrinsics, lens distortion, poses, or surveyed shared 3D reference
+points were identified in the supplied workspace. As a feasibility check,
+I matched static image features with SIFT across the two angles at frame pairs
+205, 210 and 215, excluding the batter region. The mutual match test produced
+1–2 candidate pairs at a 0.72 ratio threshold and 6–8 at 0.80. These are unverified
+image matches. They did not establish a dependable stereo solution or metric
+scale. The visible stumps can help check a calibration, but they do not supply a
+verified calibration of both cameras in this recording.
+
+The 3D sweep is therefore `UNCERTAIN` for both pad intersection and blade
+clearance. No metric reconstruction, clearance distance, or collision time was
+produced. A calibrated stereo pair or camera intrinsics and enough verified,
+well-distributed reference points would let us triangulate and check the fit by
+reprojecting held-out landmarks before evaluating the collision.
+[Stereo diagnostic](tables/delivery_12_stereo_feasibility.csv)

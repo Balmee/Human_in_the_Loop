@@ -1,15 +1,15 @@
 delivery,label,first_contact_ms,second_contact_ms,label_source,annotator,label_confidence,notes,camera,frame_start,frame_end,alignment_verified,visual_verified
 1,UNAVAILABLE,,,,,,No verified annotation,,,,,
 3,UNAVAILABLE,,,,,,No verified annotation,,,,,
-4,UNAVAILABLE,,,,,,No verified annotation,,,,,
+4,PAD_ONLY,,,figures/native_review/d4_iphone15_contact.jpg and d4_iphone17_contact.jpg,Codex frame-by-frame visual review,high,Ball reverses or deflects at the raised lead pad while the blade stays horizontal above the ball path in both views.,iphone15 and iphone17,213,218,false,true
 5,UNAVAILABLE,,,,,,No verified annotation,,,,,
 6,UNAVAILABLE,,,,,,No verified annotation,,,,,
 7,UNAVAILABLE,,,,,,No verified annotation,,,,,
 8,UNAVAILABLE,,,,,,No verified annotation,,,,,
-9,UNAVAILABLE,,,,,,No verified annotation,,,,,
+9,UNAVAILABLE,,,figures/native_review/d9_iphone15_contact.jpg and d9_iphone17_contact.jpg,Codex frame-by-frame visual review,,No batter or resolvable contact sequence in either mapped phone window.,iphone15 and iphone17,178,187,false,false
 10,UNAVAILABLE,,,,,,No verified annotation,,,,,
-11,UNAVAILABLE,,,,,,No verified annotation,,,,,
-12,UNAVAILABLE,,,,,,No verified annotation,,,,,
+11,UNAVAILABLE,,,figures/native_review/d11_iphone15_contact.jpg and d11_iphone17_contact.jpg,Codex frame-by-frame visual review,,Both mapped windows show a stationary batter and no resolvable incoming ball or contact.,iphone15 and iphone17,181,190,false,false
+12,PAD_ONLY,,,figures/native_review/d12_iphone15_contact.jpg and d12_iphone17_contact.jpg,Codex frame-by-frame visual review,high,Ball deflects at the front pad while the blade stays clearly above and away from the ball path in both views.,iphone15 and iphone17,208,213,false,true
 13,UNAVAILABLE,,,,,,No verified annotation,,,,,
 14,UNAVAILABLE,,,,,,No verified annotation,,,,,
 15,UNAVAILABLE,,,,,,No verified annotation,,,,,
@@ -36,17 +36,17 @@ delivery,label,first_contact_ms,second_contact_ms,label_source,annotator,label_c
 39,UNAVAILABLE,,,,,,No verified annotation,,,,,
 40,PAD_ONLY,,,figures/native_review/d40_iphone15_contact.jpg and d40_iphone17_contact.jpg,Codex frame-by-frame visual review,high for visible pad strike,"The side-on ball reverses at the outside of the lead knee roll, clear of the blade. The opposite view confirms the ball leaves the pad zone away from the blade with no observed bat strike. Bounce is off-screen; sensor timing unresolved.",iphone15 and iphone17,192,193,false,true
 41,UNAVAILABLE,,,,,,No verified annotation,,,,,
-42,UNAVAILABLE,,,,,,No verified annotation,,,,,
+42,AMBIGUOUS,,,figures/native_review/d42_iphone15_contact.jpg and figures/native_review/d42_iphone17_contact.jpg,Codex frame-by-frame visual review,,"Ball reaches the bat and lead-pad region, then reappears beyond the legs. The first surface is obscured.",iphone15 and iphone17,197,201,false,false
 43,UNAVAILABLE,,,,,,No verified annotation,,,,,
-44,UNAVAILABLE,,,,,,No verified annotation,,,,,
+44,UNAVAILABLE,,,figures/native_review/d44_iphone15_contact.jpg and figures/native_review/d44_iphone17_contact.jpg,Codex frame-by-frame visual review,,No resolvable incoming strike around the mapped time in either phone view.,iphone15 and iphone17,185,196,false,false
 45,UNAVAILABLE,,,,,,No verified annotation,,,,,
-46,UNAVAILABLE,,,,,,No verified annotation,,,,,
+46,AMBIGUOUS,,,figures/native_review/d46_iphone15_contact.jpg and figures/native_review/d46_iphone17_contact.jpg,Codex frame-by-frame visual review,,Ball disappears at the overlapping bat and pad before reappearing near the front boot.,iphone15 and iphone17,191,195,false,false
 47,UNAVAILABLE,,,,,,No verified annotation,,,,,
-48,UNAVAILABLE,,,,,,No verified annotation,,,,,
-49,UNAVAILABLE,,,,,,No verified annotation,,,,,
+48,UNAVAILABLE,,,figures/native_review/d48_iphone15_contact.jpg and figures/native_review/d48_iphone17_contact.jpg,Codex frame-by-frame visual review,,Mapped frames show the batter waiting; neither view resolves a strike.,iphone15 and iphone17,176,188,false,false
+49,AMBIGUOUS,,,figures/native_review/d49_iphone15_contact.jpg and figures/native_review/d49_iphone17_contact.jpg,Codex frame-by-frame visual review,,"Tight crops show the ball reaching the adjoining blade edge and front pad, then dropping. Neither view resolves which surface changed the path first.",iphone15 and iphone17,191,194,false,false
 50,UNAVAILABLE,,,,,,No verified annotation,,,,,
 51,AMBIGUOUS,,,figures/native_review/d51_iphone15_contact.jpg and d51_iphone17_contact.jpg,Codex frame-by-frame visual review,,The ball disappears around the bat/pad region and reappears beyond the legs. The first surface cannot be distinguished.,iphone15 and iphone17,194,200,false,false
-52,UNAVAILABLE,,,,,,No verified annotation,,,,,
+52,UNAVAILABLE,,,figures/native_review/d52_iphone15_contact.jpg and figures/native_review/d52_iphone17_contact.jpg,Codex frame-by-frame visual review,,No traceable incoming ball through the mapped contact window in either view.,iphone15 and iphone17,180,192,false,false
 53,UNAVAILABLE,,,,,,No verified annotation,,,,,
 54,UNAVAILABLE,,,,,,No verified annotation,,,,,
 55,UNAVAILABLE,,,,,,No verified annotation,,,,,

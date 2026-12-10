@@ -1,15 +1,15 @@
 delivery,video_label,verified_video_contact_order,sensor_contact_class,video_evidence,comparison,timed_event_comparison_eligible
 1,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
 3,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
-4,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
+4,PAD_ONLY,PAD_FIRST,UNCERTAIN,figures/native_review/d4_iphone15_contact.jpg and d4_iphone17_contact.jpg,abstained,False
 5,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
 6,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
 7,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
 8,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
-9,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
+9,UNAVAILABLE,,UNCERTAIN,figures/native_review/d9_iphone15_contact.jpg and d9_iphone17_contact.jpg,excluded_unverified,False
 10,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
-11,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
-12,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
+11,UNAVAILABLE,,UNCERTAIN,figures/native_review/d11_iphone15_contact.jpg and d11_iphone17_contact.jpg,excluded_unverified,False
+12,PAD_ONLY,PAD_FIRST,UNCERTAIN,figures/native_review/d12_iphone15_contact.jpg and d12_iphone17_contact.jpg,abstained,False
 13,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
 14,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
 15,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
@@ -36,17 +36,17 @@ delivery,video_label,verified_video_contact_order,sensor_contact_class,video_evi
 39,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
 40,PAD_ONLY,PAD_FIRST,UNCERTAIN,figures/native_review/d40_iphone15_contact.jpg and d40_iphone17_contact.jpg,abstained,False
 41,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
-42,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
+42,AMBIGUOUS,,UNCERTAIN,figures/native_review/d42_iphone15_contact.jpg and figures/native_review/d42_iphone17_contact.jpg,excluded_unverified,False
 43,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
-44,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
+44,UNAVAILABLE,,UNCERTAIN,figures/native_review/d44_iphone15_contact.jpg and figures/native_review/d44_iphone17_contact.jpg,excluded_unverified,False
 45,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
-46,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
+46,AMBIGUOUS,,UNCERTAIN,figures/native_review/d46_iphone15_contact.jpg and figures/native_review/d46_iphone17_contact.jpg,excluded_unverified,False
 47,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
-48,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
-49,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
+48,UNAVAILABLE,,UNCERTAIN,figures/native_review/d48_iphone15_contact.jpg and figures/native_review/d48_iphone17_contact.jpg,excluded_unverified,False
+49,AMBIGUOUS,,UNCERTAIN,figures/native_review/d49_iphone15_contact.jpg and figures/native_review/d49_iphone17_contact.jpg,excluded_unverified,False
 50,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
 51,AMBIGUOUS,,UNCERTAIN,figures/native_review/d51_iphone15_contact.jpg and d51_iphone17_contact.jpg,excluded_unverified,False
-52,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
+52,UNAVAILABLE,,UNCERTAIN,figures/native_review/d52_iphone15_contact.jpg and figures/native_review/d52_iphone17_contact.jpg,excluded_unverified,False
 53,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
 54,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False
 55,UNAVAILABLE,,UNCERTAIN,,excluded_unverified,False

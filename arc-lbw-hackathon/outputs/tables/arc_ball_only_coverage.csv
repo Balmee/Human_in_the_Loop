@@ -1,0 +1,8 @@
+metric,available,missing,deliveries
+speed_mph,68,0,68
+release_t_ms,68,0,68
+bounce_t_ms,59,9,68
+contact_t_ms,64,4,68
+pitched_xz_m,59,9,68
+contact_xyz_m,64,4,68
+would_hit_stumps,0,68,68
