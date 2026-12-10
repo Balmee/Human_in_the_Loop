@@ -1,0 +1,172 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Arc · Contact Review</title>
+<style>
+:root{color-scheme:dark;--ink:#edf5ef;--muted:#9bb0a6;--page:#0d1513;--panel:#15211d;--edge:#2b3e36;--green:#b8f48d;--gold:#f4ce84;--blue:#a9d7ee;--line:#344a40}
+*{box-sizing:border-box}body{margin:0;background:var(--page);color:var(--ink);font:15px/1.55 "Segoe UI",sans-serif}
+main{width:min(1180px,100% - 56px);margin:0 auto 44px}header{display:flex;align-items:center;justify-content:space-between;padding:25px 0;border-bottom:1px solid var(--edge)}
+.brand{font-size:26px;font-weight:750;letter-spacing:-.06em}.brand span{color:var(--green)}.source,.minor{color:var(--muted)}
+.hero{display:flex;align-items:end;justify-content:space-between;gap:20px;padding:30px 0 22px}h1,h2,p{margin:0}h1{font-size:clamp(34px,5vw,58px);font-weight:660;letter-spacing:-.065em;line-height:.98}h2{font-size:16px;font-weight:630}
+.controls{display:flex;gap:8px;align-items:center;flex-wrap:wrap}button,select{font:inherit;color:var(--ink);background:var(--panel);border:1px solid var(--edge);border-radius:8px;padding:8px 12px;min-height:42px}button{cursor:pointer}button:disabled{opacity:.4;cursor:default}button.primary{background:var(--green);color:#14220f;border-color:var(--green);font-weight:700;min-width:96px}
+button:focus-visible,select:focus-visible{outline:2px solid var(--blue);outline-offset:3px}
+.layout{display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:14px}.panel{border:1px solid var(--edge);background:var(--panel);border-radius:14px;padding:19px;min-width:0}.chart{background:#13241d;display:flex;flex-direction:column;min-height:384px}.chart-head{display:flex;gap:12px;justify-content:space-between}.chart canvas{width:100%;height:303px;display:block;margin-top:11px}.chart .minor{font-size:13px}
+.result{padding:18px 0 13px;border-bottom:1px solid var(--edge)}.call{font-size:clamp(31px,4vw,48px);line-height:1.06;letter-spacing:-.045em;font-weight:720}.bat{color:var(--blue)}.pad{color:var(--green)}.uncertain{color:var(--gold)}
+.score-head{display:flex;justify-content:space-between;padding:13px 0 7px}.score-track{height:9px;border-radius:5px;background:linear-gradient(to right,#709f62 0 35%,#685b40 35% 65%,#648c9c 65%);position:relative;margin:0 5px}.needle{width:3px;height:15px;background:var(--ink);position:absolute;top:-3px;transform:translateX(-50%)}.score-labels{display:flex;justify-content:space-between;color:var(--muted);font-size:12px;margin-top:5px}
+dl{margin:13px 0 0;display:grid;grid-template-columns:1fr auto;gap:7px 10px}dt{color:var(--muted)}dd{margin:0;text-align:right}.reason{color:var(--gold);font-size:13px;margin-top:12px}
+.lower{margin-top:14px;display:grid;grid-template-columns:minmax(0,1.85fr) minmax(300px,1fr);gap:14px}
+.metrics{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin-top:12px}.metrics span,.counts span{display:block;color:var(--muted);font-size:13px}.metrics strong,.counts strong{font-size:20px;font-variant-numeric:tabular-nums}.counts{display:flex;justify-content:space-between;gap:10px;margin-top:12px}.counts strong{font-size:24px}
+.sequence{display:flex;flex-wrap:wrap;gap:6px;margin-top:14px}.sequence button{width:15px;height:15px;min-height:0;padding:0;border:0;border-radius:4px;background:var(--line)}.sequence .bat{background:var(--blue)}.sequence .pad{background:var(--green)}.sequence .uncertain{background:var(--gold)}.sequence [aria-current=true]{outline:1px solid var(--ink);outline-offset:2px}.error{color:var(--gold);padding:10px 0}.error:empty{display:none}
+@media(max-width:790px){main{width:calc(100% - 30px)}.hero{align-items:start;flex-direction:column}.layout,.lower{grid-template-columns:1fr}.chart{min-height:0}.chart canvas{height:265px}.metrics{grid-template-columns:repeat(2,1fr)}.sequence button{width:22px;height:22px}}
+</style>
+</head>
+<body>
+<main>
+<header><div class="brand">arc<span>.</span></div><div class="source" id="source">Loading replay</div></header>
+<section class="hero"><h1>Contact review</h1><div class="controls">
+<button id="prev" aria-label="Previous delivery" disabled>Previous</button>
+<select id="select" aria-label="Delivery" disabled></select>
+<button id="next" aria-label="Next delivery" disabled>Next</button>
+<button id="play" class="primary" disabled>Play</button>
+</div></section>
+<p id="error" class="error" role="alert"></p>
+<div class="layout">
+<section class="panel chart"><div class="chart-head"><h2>Tracked ball path</h2><span class="minor" id="chartType">Side view · metres</span></div>
+<canvas id="track" role="img" aria-label="Side view of the selected delivery’s tracked ball positions"></canvas><p class="minor" id="chartNote">Measured positions</p></section>
+<section class="panel" aria-live="polite"><h2>Contact decision</h2><div class="result"><p class="minor" id="delivery">Delivery —</p><p class="call" id="call">—</p></div>
+<div class="score-head"><span class="minor">Bat-first model score</span><strong id="score">—</strong></div>
+<div class="score-track" aria-hidden="true"><div id="needle" class="needle" hidden></div></div>
+<div class="score-labels"><span id="low">Pad</span><span>Abstain</span><span id="high">Bat</span></div>
+<dl><dt>Arc stump projection</dt><dd id="projection">—</dd><dt>LBW interpretation</dt><dd id="outcome">—</dd></dl>
+<p class="reason" id="reason"></p></section>
+</div>
+<div class="lower"><section class="panel"><h2>Arc ball metrics</h2><div class="metrics"><div><span>Speed</span><strong id="speed">—</strong></div><div><span>Bounce to contact</span><strong id="elapsed">—</strong></div><div><span>Pitch x / z</span><strong id="pitch">—</strong></div><div><span>Contact height</span><strong id="height">—</strong></div></div></section>
+<section class="panel"><h2>Replay tally <span class="minor" id="progress"></span></h2><div class="counts"><div><strong id="batCount" class="bat">0</strong><span>Bat first</span></div><div><strong id="padCount" class="pad">0</strong><span>Pad first</span></div><div><strong id="uncertainCount" class="uncertain">0</strong><span>Uncertain</span></div></div></section></div>
+<nav id="sequence" class="sequence" aria-label="Select a delivery"></nav>
+</main>
+<script id="replay-data" type="application/json"></script>
+<script>
+"use strict";
+const el = id => document.getElementById(id);
+const types = {BAT_FIRST:["Bat first","bat"], PAD_FIRST:["Pad first","pad"], UNCERTAIN:["Uncertain","uncertain"]};
+const outcomes = {INCONCLUSIVE:"Inconclusive",NOT_LBW_ON_CONTACT_ORDER:"Not LBW · bat first",NOT_LBW_ON_TRAJECTORY:"Not LBW · projected miss",LBW_CANDIDATE:"LBW candidate"};
+const names = {required_model_features_missing_or_invalid:"Required Arc inputs missing or invalid.",contact_score_in_abstention_band:"Score lies in the abstention band.",tracked_contact_precedes_bounce:"Contact marker precedes bounce.",tracked_contact_marker_missing:"Tracked contact marker unavailable."};
+let info, index = 0, current, running = false, timer, serial = 0;
+const scored = new Map();
+const embedded = el("replay-data").textContent.trim();
+const replay = embedded ? JSON.parse(embedded) : null;
+const number = (v, digits, unit) => v == null ? "—" : v.toFixed(digits) + unit;
+async function load(path) {
+    const res = await fetch(path);
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || "Replay request failed.");
+    return data;
+}
+function draw() {
+    const canvas = el("track"), box = canvas.getBoundingClientRect(), ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(box.width * ratio);
+    canvas.height = Math.round(box.height * ratio);
+    const ctx = canvas.getContext("2d");
+    ctx.scale(ratio,ratio);
+    const w=box.width, h=box.height, pad={l:46,r:23,t:19,b:44};
+    const points=current?.positions || [], p=current?.prediction;
+    const bounce=p?.pitched_xz_m, contact=p?.tracked_contact_xyz_m;
+    const markers = [];
+    if (bounce) markers.push([bounce[0],0,"Bounce","#b8f48d"]);
+    if (contact) markers.push([contact[0],contact[1],"Contact","#f4ce84"]);
+    const xmax = Math.max(21, ...points.map(q=>q[1]), ...markers.map(q=>q[0]));
+    const xmin = Math.min(-.5, ...points.map(q=>q[1]), ...markers.map(q=>q[0]));
+    const ymax = Math.max(2.8, ...points.map(q=>q[2]), ...markers.map(q=>q[1]));
+    const x=v=>pad.l+(xmax-v)/(xmax-xmin)*(w-pad.l-pad.r);
+    const y=v=>h-pad.b-v/ymax*(h-pad.t-pad.b);
+    function line(ax,ay,bx,by,color,width=1){ctx.strokeStyle=color;ctx.lineWidth=width;ctx.beginPath();ctx.moveTo(ax,ay);ctx.lineTo(bx,by);ctx.stroke();}
+    ctx.font="12px Segoe UI";ctx.fillStyle="#9bb0a6";
+    for(const tick of [0,5,10,15,20]) {line(x(tick),pad.t,x(tick),y(0),"#344a40");ctx.textAlign="center";ctx.fillText(tick,x(tick),y(0)+20);}
+    for(const tick of [0,1,2]) {line(pad.l,y(tick),w-pad.r,y(tick),"#344a40");ctx.textAlign="right";ctx.fillText(tick,pad.l-9,y(tick)+4);}
+    ctx.textAlign="center";ctx.fillText("Distance along pitch (m)",(w+pad.l-pad.r)/2,h-5);
+    ctx.save();ctx.translate(14,h/2);ctx.rotate(-Math.PI/2);ctx.fillText("Height (m)",0,0);ctx.restore();
+    if (current && info.source === "Arc SQLite replay") {
+        for(let i=0;i<3;i++) line(x(0)+i*3,y(0),x(0)+i*3,y(.7),"#e8e9cc",1.4);
+    }
+    for(let i=1;i<points.length;i++){
+        const a=points[i-1], b=points[i];
+        if(b[0]-a[0] <= 37) line(x(a[1]),y(a[2]),x(b[1]),y(b[2]),"#96dda6",1.4);
+    }
+    ctx.fillStyle="#aee9ba";
+    for(const point of points){ctx.beginPath();ctx.arc(x(point[1]),y(point[2]),1.6,0,2*Math.PI);ctx.fill();}
+    for(const [mx,my,label,color] of markers){
+        ctx.fillStyle=color;ctx.beginPath();ctx.arc(x(mx),y(my),4.5,0,2*Math.PI);ctx.fill();
+        ctx.textAlign=x(mx)>w-85?"right":"left";ctx.fillText(label,x(mx)+(x(mx)>w-85?-8:8),y(my)-8);
+    }
+    if (!points.length&&!markers.length){ctx.fillStyle="#edf5ef";ctx.textAlign="center";ctx.fillText("No tracked positions for this delivery",w/2,h/2);}
+}
+function show(data) {
+    current=data; scored.set(data.index,data.prediction.contact_class);
+    const p=data.prediction, [label,color]=types[p.contact_class];
+    el("delivery").textContent="Delivery "+data.delivery;
+    el("call").textContent=label; el("call").className="call "+color;
+    el("score").textContent=number(p.bat_first_model_score,3,"");
+    el("needle").hidden=p.bat_first_model_score==null;
+    if(!el("needle").hidden)el("needle").style.left=(100*p.bat_first_model_score)+"%";
+    el("projection").textContent=p.arc_would_hit_stumps==null?"Unavailable":p.arc_would_hit_stumps?"Projected hit":"Projected miss";
+    el("outcome").textContent=outcomes[p.prototype_result]||p.prototype_result;
+    el("reason").textContent=p.quality_flags.filter(flag=>names[flag]).map(flag=>names[flag]).join(" ");
+    el("speed").textContent=number(p.speed_mph,1," mph");el("elapsed").textContent=number(p.bounce_to_tracked_contact_ms,0," ms");
+    el("pitch").textContent=p.pitched_xz_m?p.pitched_xz_m.map(v=>v.toFixed(1)).join(" / ")+" m":"—";
+    el("height").textContent=number(p.tracked_contact_xyz_m?.[1],2," m");
+    el("chartNote").textContent=data.positions.length?"Measured Arc samples · gaps are left open": "Arc contact markers only · raw trajectory unavailable";
+    const counts={BAT_FIRST:0,PAD_FIRST:0,UNCERTAIN:0};
+    for(const value of scored.values())counts[value]++;
+    el("batCount").textContent=counts.BAT_FIRST; el("padCount").textContent=counts.PAD_FIRST; el("uncertainCount").textContent=counts.UNCERTAIN;
+    el("progress").textContent=scored.size+" / "+info.deliveries.length;
+    for(const [i,button] of [...el("sequence").children].entries()){
+        button.className=scored.has(i)?types[scored.get(i)][1]:"";
+        button.setAttribute("aria-current",String(i===index));
+        button.setAttribute("aria-label","Delivery "+info.deliveries[i].label+(scored.has(i)?": "+types[scored.get(i)][0]:""));
+    }
+    draw();
+}
+function pause(){running=false;clearTimeout(timer);el("play").textContent="Play";}
+async function select(i) {
+    index=i; const request=++serial; clearTimeout(timer); el("select").value=String(i);
+    el("prev").disabled=i===0;el("next").disabled=i===info.deliveries.length-1;
+    try{
+        const data=replay ? replay.results[i] : await load("/api/run?index="+i);
+        if(request!==serial)return;
+        el("error").textContent="";show(data);
+        if(running&&i+1<info.deliveries.length)timer=setTimeout(()=>select(i+1),850);
+        else if(running)pause();
+    }catch(error){if(request===serial){pause();el("error").textContent=error.message;}}
+}
+function manual(i){pause();select(i);}
+async function start(){
+    try{
+        info=replay ? replay.metadata : await load("/api/replay");
+        el("source").textContent=info.source+" · "+info.version+(replay?" · Offline":"");
+        el("low").textContent="Pad ≤ "+(1-info.threshold).toFixed(2);
+        el("high").textContent="Bat ≥ "+info.threshold.toFixed(2);
+        for(const [i,delivery] of info.deliveries.entries()){
+            el("select").add(new Option("Delivery "+delivery.label,String(i)));
+            const button=document.createElement("button");
+            button.type="button";button.setAttribute("aria-label","Delivery "+delivery.label);
+            button.addEventListener("click",()=>manual(i));el("sequence").append(button);
+        }
+        el("select").disabled=false;el("play").disabled=false;
+        await select(0);
+    }catch(error){el("error").textContent=error.message;}
+}
+el("select").addEventListener("change",event=>manual(Number(event.target.value)));
+el("prev").addEventListener("click",()=>manual(index-1));
+el("next").addEventListener("click",()=>manual(index+1));
+el("play").addEventListener("click",()=>{
+    if(running){pause();return;}
+    running=true;el("play").textContent="Pause";
+    select(index+1<info.deliveries.length?index+1:0);
+});
+new ResizeObserver(draw).observe(el("track"));
+start();
+</script>
+</body>
+</html>

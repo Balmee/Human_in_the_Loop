@@ -49,6 +49,28 @@ stump projection, so that field is absent from the available-data count.
 See [per-delivery replay](outputs/tables/arc_ball_only_replay.csv) and
 [coverage totals](outputs/tables/arc_ball_only_coverage.csv).
 
+## Demo visualizer
+
+Open `outputs/arc-contact-demo.html` in a browser for the self-contained,
+video-free replay of the supplied deliveries. Use **Play** or select a delivery.
+The view shows measured positions, generic bounce and contact markers, the
+contact score, the abstention reason, and stump and LBW outputs. The tally counts
+each visited delivery once. Delivery 40 is excluded.
+
+To score each selected delivery through the Python model on demand, run the local
+server and open `http://127.0.0.1:8765/`. Optionally pass `--input path/to/arc.jsonl`
+for a normalized Arc export. JSONL inputs supply summary fields, so the plot uses
+their markers when raw trajectories are unavailable.
+
+```powershell
+python arc-lbw-hackathon/demo_server.py
+python arc-lbw-hackathon/demo_check.py
+```
+
+The second command checks every dashboard prediction and reason flag against the
+frozen rehearsal. Regenerate the stand-alone replay with
+`python arc-lbw-hackathon/demo_server.py --export arc-lbw-hackathon/outputs/arc-contact-demo.html`.
+
 From the repository root in PowerShell, with Python 3.13 and FFmpeg and FFprobe on PATH:
 
 ```powershell

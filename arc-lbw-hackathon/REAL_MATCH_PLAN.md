@@ -222,3 +222,24 @@ existing cross-view feature check did not recover it. No real 3D collision resul
 or new training label was generated. Camera calibration and synchronised pixel
 correspondences are required to continue the real-data reconstruction. The
 current Arc submission model stays frozen.
+
+### Reduced-input fallback check
+
+An offline fallback used speed and tracked contact x/y/z, with the original
+development folds, regularisation, class weights and 0.65 call threshold. It
+was only eligible to replace an abstention caused by missing full-model inputs.
+The one labelled example of that route, delivery 66, still abstained in the
+ordered-block check with a bat-first score of 0.486. Its whole-session fold
+could not be fitted because training then contained only pad-first examples.
+The fallback changed zero baseline outputs. In the previous rehearsal, seven of
+11 input failures had enough fields to reach this fallback, which is input
+eligibility alone.
+
+As a standalone model, reduced inputs produced 7 correct, 5 wrong and 10
+abstentions in the 22-delivery ordered-block check. The summary baseline had
+7 correct, 6 wrong and 9 abstentions. In the 15 scorable pad-only held-out
+deliveries, reduced inputs produced 4 correct, 6 wrong and 5 abstentions,
+versus 3 correct, 5 wrong and 7 abstentions for the baseline. The 22-delivery
+held-out mixed-session fold remains unscorable. The fallback was not enabled
+for submission. Delivery 40 was excluded and the unseen test was unused.
+[Reduced-input results](outputs/tables/arc_reduced_input_summary.csv)
