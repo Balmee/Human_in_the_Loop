@@ -1,0 +1,22 @@
+{
+  "numpy": "2.5.4",
+  "matplotlib": "3.10.6",
+  "configuration": {
+    "database": "../lbw.sqlite",
+    "output": "outputs",
+    "clip_level": 1.98,
+    "gap_ms": 15,
+    "baseline_ms": 100,
+    "min_excess": 0.15,
+    "mad_multiplier": 6,
+    "merge_ms": 25,
+    "event_padding_ms": 20,
+    "fit_widths_ms": [
+      45,
+      75
+    ],
+    "fit_guard_ms": 8,
+    "fit_minimum_points": 4,
+    "position_error_m": 0.05
+  }
+}
