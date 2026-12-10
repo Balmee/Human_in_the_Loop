@@ -203,3 +203,22 @@ The added features did not improve either diagnostic. The submitted summary
 model remains unchanged. Delivery 40 and the unseen match data were excluded.
 [Trajectory fit quality](outputs/tables/arc_contact_marker_trajectory_fits.csv)
 · [Paired comparison](outputs/tables/arc_trajectory_only_comparison.csv)
+
+### Order of work to reduce abstentions
+
+1. Improve labels and timing with offline stereo reconstruction. Start with
+   delivery 12 as a clear pad reference, then check disputed or obscured examples
+   where calibration and visibility support a useful result. Build varied verified
+   examples of both classes across sessions.
+2. Fit and evaluate a reduced-input fallback on independently labelled deliveries
+   with missing summary fields. Keep its predictions and coverage distinct.
+3. Set call thresholds on held-out development sessions to increase coverage while
+   tracking incorrect pad-first calls on bat-first deliveries.
+
+The stereo reconstruction tool is implemented and checked on synthetic calibrated
+views. For delivery 12 the local bounce timing bracket and visible pad label still
+stand. The supplied phones have no verified metric stereo calibration and the
+existing cross-view feature check did not recover it. No real 3D collision result
+or new training label was generated. Camera calibration and synchronised pixel
+correspondences are required to continue the real-data reconstruction. The
+current Arc submission model stays frozen.

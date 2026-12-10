@@ -113,6 +113,18 @@ when the footage resolves the contact label. Timing eligibility still requires a
 verified sensor-clock mapping and a first-contact timestamp. Refresh the comparison
 tables with `video_validation.py --reuse-audit --compare-only`.
 
+Run `python arc-lbw-hackathon/stereo_reconstruction.py input.json output.json`
+when calibrated footage is available. Supply `delivery`, `coordinate_frame`,
+two `projection_matrices` in a shared metric frame, and held-out
+`held_out_reference_points` with `name`, `xyz_m` and a two-camera `pixels` pair.
+Provide `max_reference_error_m`, `max_reprojection_px`, `max_frame_skew_ms`
+and `min_ray_angle_deg` from the calibration and timing evidence. Each
+`frame_pairs` entry provides `frame_indices`, `aligned_times_ms`,
+`alignment_uncertainty_ms` and undistorted two-camera pixel pairs under
+`landmarks` for any visible `ball`, `bat_top`, `bat_bottom`, `pad_top`
+and `pad_bottom`. Missing landmarks are reported explicitly. Outputs provide
+3D points and their quality checks for offline review before a collision sweep.
+
 Run `python arc-lbw-hackathon/video_review_queue.py` to rebuild
 `outputs/tables/video_review_queue.csv` after updating the landmark or annotation tables.
 Start with the visually verified contact that still needs a clock landmark, then the
