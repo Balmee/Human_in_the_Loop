@@ -63,8 +63,10 @@ windows, with the clock offset still unverified. Delivery 38's candidate is visi
 near the front leg in both phone angles, but the overlapping bat and pad make order
 ambiguous. The [comparison table](outputs/tables/sensor_video_comparison.csv) records
 candidate times, approximate frame indices, review sheets and label provenance.
-There were zero verified deliveries available for accuracy evaluation. See
-[the feasibility assessment](outputs/report.md#computer-vision-feasibility-and-validation).
+The follow-up native-frame review produced one visually verified pad-only delivery.
+The sensor abstained on that delivery. No contact labels could be aligned to a
+verified sensor-clock contact time. See
+[the timing and contact review](outputs/report.md#native-frame-timing-and-contact-review).
 
 ## Next experiment
 

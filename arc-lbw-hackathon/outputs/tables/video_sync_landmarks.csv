@@ -1,0 +1,9 @@
+delivery,camera,landmark,frame_start,frame_end,video_elapsed_start_s,video_elapsed_end_s,tracker_elapsed_s,video_minus_tracker_min_ms,video_minus_tracker_max_ms,raw_accel_change_idx,raw_accel_change_elapsed_s,video_minus_accel_min_ms,video_minus_accel_max_ms,status,evidence
+38,iphone15,first pitch bounce,200,202,3.336667,3.370033,3.3724306640625,-35.8,-2.4,313,3.381126,-44.5,-11.1,local_landmark_discrepancy,figures/native_review/d38_iphone15_bounce.jpg
+38,iphone17,first pitch bounce,200,202,3.333333,3.366667,3.3724306640625,-39.1,-5.8,313,3.381126,-47.8,-14.5,local_landmark_discrepancy,figures/native_review/d38_iphone17_bounce.jpg
+51,iphone15,first pitch bounce,189,191,3.15315,3.186517,3.192037109375,-38.9,-5.5,277,3.196151,-43.0,-9.6,local_landmark_discrepancy,figures/native_review/d51_iphone15_bounce.jpg
+51,iphone17,first pitch bounce,189,191,3.15,3.183333,3.192037109375,-42.0,-8.7,277,3.196151,-46.2,-12.8,local_landmark_discrepancy,figures/native_review/d51_iphone17_bounce.jpg
+36,iphone15,first pitch bounce,,,,,3.04291064453125,,,,,,,landmark_not_resolved,figures/native_review/d36_iphone15_bounce.jpg
+36,iphone17,first pitch bounce,,,,,3.04291064453125,,,,,,,landmark_not_resolved,figures/native_review/d36_iphone17_bounce.jpg
+40,iphone15,first pitch bounce,,,,,3.0210107421875,,,,,,,landmark_not_resolved,figures/native_review/d40_iphone15_bounce.jpg
+40,iphone17,first pitch bounce,,,,,3.0210107421875,,,,,,,landmark_not_resolved,figures/native_review/d40_iphone17_bounce.jpg

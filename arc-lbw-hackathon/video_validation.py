@@ -10,7 +10,7 @@ LABELS = {"PAD_ONLY", "BAT_ONLY", "BAT_THEN_PAD", "PAD_THEN_BAT",
           "OTHER_CONTACT", "NO_CONTACT", "AMBIGUOUS", "UNAVAILABLE"}
 ANNOTATION_FIELDS = ("delivery", "label", "first_contact_ms", "second_contact_ms",
                      "label_source", "annotator", "label_confidence", "notes",
-                     "camera", "frame_start", "frame_end", "alignment_verified")
+                     "camera", "frame_start", "frame_end", "alignment_verified", "visual_verified")
 ANGLES = {"iphone15": "side-on (documented)", "iphone17": "second phone angle",
           "app_behind_bowler": "behind bowler"}
 
@@ -22,9 +22,33 @@ def read_csv(path):
 
 def verified_annotation(annotation):
     return (annotation.get("label") in LABELS - {"AMBIGUOUS", "UNAVAILABLE"} and
+            annotation.get("visual_verified") == "true" and
             all(annotation.get(key) for key in ("label_source", "annotator", "label_confidence",
                                                  "camera", "frame_start", "frame_end")) and
             annotation.get("alignment_verified", "").lower() == "true")
+
+
+def delivery_validation(tables, annotations):
+    contact_orders = {"PAD_ONLY": "PAD_FIRST", "PAD_THEN_BAT": "PAD_FIRST",
+                      "BAT_ONLY": "BAT_FIRST", "BAT_THEN_PAD": "BAT_FIRST"}
+    rows = []
+    for decision in read_csv(tables / "decisions.csv"):
+        annotation = annotations.get(int(decision["delivery"]), {})
+        label = annotation.get("label", "UNAVAILABLE")
+        verified = (label in contact_orders and annotation.get("visual_verified") == "true" and
+                    all(annotation.get(key) for key in ("label_source", "annotator", "label_confidence",
+                                                         "camera", "frame_start", "frame_end")))
+        expected = contact_orders[label] if verified else ""
+        actual = decision["contact_class"]
+        rows.append({"delivery": decision["delivery"], "video_label": label,
+                     "verified_video_contact_order": expected, "sensor_contact_class": actual,
+                     "video_evidence": annotation.get("label_source"),
+                     "comparison": ("abstained" if actual == "UNCERTAIN" else
+                                    "agreed" if actual == expected else "disagreed")
+                     if verified else "excluded_unverified",
+                     "timed_event_comparison_eligible": bool(verified and verified_annotation(annotation)
+                                                              and annotation.get("first_contact_ms"))})
+    write_csv(tables, "video_delivery_validation", rows)
 
 
 def probe_video(path):
@@ -160,6 +184,7 @@ def compare(database, tables, audit, quality, candidates, extract=False, deliver
                            **reference,
                            "comparison_status": "no_verified_time_match"})
     write_csv(tables, "sensor_video_comparison", output)
+    delivery_validation(tables, annotations)
     return output
 
 
@@ -168,6 +193,7 @@ if __name__ == "__main__":
 
     parser = argparse.ArgumentParser()
     parser.add_argument("--reuse-audit", action="store_true")
+    parser.add_argument("--compare-only", action="store_true", help="Refresh tables without extracting sheets")
     parser.add_argument("--delivery", type=int, action="append",
                         help="Extract sheets for a delivery (repeat to select multiple)")
     args = parser.parse_args()
@@ -175,5 +201,5 @@ if __name__ == "__main__":
     audit = (read_csv(tables / "video_audit.csv") if args.reuse_audit
              else audit_video(database, tables, videos, quality))
     output = compare(database, tables, audit, quality, read_csv(tables / "impact_candidates.csv"),
-                     extract=True, delivery_filter=args.delivery)
+                     extract=not args.compare_only, delivery_filter=args.delivery)
     print(f"{len(audit)} clips audited, {len(output)} event/clip comparison rows")

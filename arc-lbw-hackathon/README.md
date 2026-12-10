@@ -55,3 +55,11 @@ ambiguous footage as `AMBIGUOUS` and unreviewed footage as `UNAVAILABLE`.
 Rerun video verification to update `sensor_video_comparison.csv`. Automated CV output
 has a separate field. Multiple cameras can describe the same sensor event, so count
 unique deliveries or event keys when summarizing coverage.
+
+Use `python arc-lbw-hackathon/native_review.py 38 bounce` for consecutive native frames
+from both phones with decoded presentation timestamps. For a contact crop, pass
+`contact --camera iphone17 --crop 460 420 530 530 --before 9 --after 4` in place of
+`bounce`. Record the frame interval and evidence source. Set `visual_verified` only
+when the footage resolves the contact label. Timing eligibility still requires a
+verified sensor-clock mapping and a first-contact timestamp. Refresh the comparison
+tables with `video_validation.py --reuse-audit --compare-only`.

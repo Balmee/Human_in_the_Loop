@@ -72,8 +72,33 @@ review with a verified clock offset remains the most promising route for this fo
 Automated ball/bat/pad tracking is deferred for the hackathon because the contact sequence
 could not be confirmed in the pilot.
 
-The comparison export keeps sensor output, human observations and automated CV fields
-separate. The reference set contains 0 verified deliveries, 1 ambiguous delivery and
-67 without a usable annotation. There are no verified timed matches. Classification
-metrics and a confusion matrix are therefore unavailable. The sensor results still
-abstain on contact order.
+The initial review yielded no verified labels. See the follow-up below for the
+native-frame timing and contact review.
+
+## Native-frame timing and contact review
+
+Decoded presentation timestamps were measured from the first displayed frame.
+The first pitch bounce was selected as a landmark separate from batter contact.
+The visible brackets lead the database bounce markers by about 2–39 ms on delivery 38
+and 5–42 ms on delivery 51 across the two views. The nearby raw acceleration changes
+occur several milliseconds after the tracker bounce markers, so using those as anchors
+does not remove the discrepancy. Marker error, sensor timestamp timing and camera clock
+offset cannot be isolated from this check. No global correction was applied.
+[Per-camera timing brackets](tables/video_sync_landmarks.csv)
+
+| Delivery | Two-angle contact review | Validation use |
+|---:|---|---|
+| 36 | The mapped frames do not show a resolvable strike | Unavailable |
+| 38 | Deflection beside overlapping bat and pad | Ambiguous |
+| 40 | Ball reverses at the lead knee roll, clear of the blade in the side-on view | Video-confirmed pad-only for the delivery comparison |
+| 51 | Ball disappears at the batter and emerges beyond the legs | Ambiguous |
+
+Delivery 40 is the single video-confirmed pad-first reference. The sensor output was
+`UNCERTAIN`, so the delivery comparison records one abstention. The pitch bounce is
+outside the phone views on this delivery and no separate clock anchor was established.
+The contact time therefore remains unverified in the sensor clock. The remaining
+67 deliveries are excluded from contact-order evaluation (2 ambiguous and 65
+unavailable). There are zero eligible event-time comparisons and no accuracy or
+confusion-matrix claim. The video label was assigned from the two clips independently
+of the sensor output, coach note and session category. It has not been reviewed by
+a second annotator. [Delivery validation](tables/video_delivery_validation.csv)
