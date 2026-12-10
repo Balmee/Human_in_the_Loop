@@ -1,10 +1,91 @@
-# Lord's net 2 hackathon data (9 December 2026)
+# Human in the Loop — Arc LBW hackathon
+
+This cricket research prototype brings together Arc ball-tracking data, accelerometer
+readings and synchronized phone video to review leg-before-wicket (LBW) evidence.
+It finds candidate impacts, summarizes the ball's motion around contact and lets
+a reviewer inspect the evidence for bat-first or pad-first contact. The experimental
+contact model can abstain when the evidence is insufficient. Stump projection is
+reported separately when the input provides it.
+
+## Open the demo
+
+Open the saved [browser replay](arc-lbw-hackathon/outputs/arc-contact-demo.html)
+from your local checkout and select a delivery or press **Play**. The replay has
+everything it needs in the HTML file.
+
+## Install the Python tools
+
+Use Python 3.13. From the repository root in PowerShell, create a virtual
+environment and install the requirements.
+
+```powershell
+python -m venv arc-lbw-hackathon/.venv
+$lbwPython = ".\arc-lbw-hackathon\.venv\Scripts\python.exe"
+& $lbwPython -m pip install -r arc-lbw-hackathon/requirements.txt
+```
+
+On macOS or Linux, use `python3.13` to create the environment and
+`arc-lbw-hackathon/.venv/bin/python` to run pip and the scripts below.
+
+For video workflows, install FFmpeg separately and put both `ffmpeg` and
+`ffprobe` on your `PATH`. On Windows, add the build's `bin` directory to
+`PATH` and reopen your terminal. [FFmpeg downloads](https://ffmpeg.org/download.html)
+
+```powershell
+ffmpeg -version
+ffprobe -version
+```
+
+## Run the project
+
+**Run a local dashboard from the included sample data.** From the repository
+root, use the virtual environment you created above.
+
+```powershell
+& $lbwPython arc-lbw-hackathon/demo_server.py --input arc-lbw-hackathon/outputs/arc_ball_only_input.jsonl
+```
+
+Open [the local dashboard](http://127.0.0.1:8765/) and select a delivery.
+This mode uses the saved JSONL summary and displays its tracking markers. Press
+`Ctrl+C` in the terminal to stop the server. To watch a normalized Arc feed,
+pass `--live path/to/arc-live.jsonl` in place of `--input`.
+
+**Run the historical dataset analysis.** Get the supplied `lbw.sqlite` snapshot
+and, for video review, the `lbw-videos/` directory. Place them at the repository
+root and preserve the clip filenames referenced by the database. Both are ignored
+by Git and need to be supplied separately. The analysis reads the snapshot through
+the database path in `arc-lbw-hackathon/config.json` and writes tables and figures
+under `arc-lbw-hackathon/outputs/`.
+
+```powershell
+& $lbwPython arc-lbw-hackathon/audit.py
+& $lbwPython arc-lbw-hackathon/prototype.py --skip-video --delivery 38
+```
+
+With the clips and FFmpeg installed, run `prototype.py` without `--skip-video`
+to extract video evidence, then run the frame-level verification.
+
+```powershell
+& $lbwPython arc-lbw-hackathon/video_validation.py --delivery 38
+```
+
+With the snapshot in place, run `demo_server.py` without `--input` to see the
+historical replay with raw trajectories. Run `demo_check.py` to compare the
+dashboard predictions to the saved rehearsal, or `submission_check.py` for a
+synthetic live-interface and geometry check that needs no snapshot.
+
+See the [project guide](arc-lbw-hackathon/README.md) for the Arc JSONL format,
+model options and stereo review workflow. The
+[final report](arc-lbw-hackathon/FINAL_REPORT.md) covers the prototype results
+and limitations.
+
+## Lord's net 2 dataset (9 December 2026)
 
 Times are Unix milliseconds (UTC). Positions are metres, `y` is height. The accelerometer reads
 about 0.125 per g and clips at ±1.99 per axis. Video paths are relative to this folder and the
 clips are synced to the tracking clock. Floats below are rounded and long values cut short.
 
-## catches.sqlite
+### catches.sqlite
 
 Catching practice. Site frame: `x` runs along the nets, the catcher is at `x ≈ 0`.
 
@@ -31,7 +112,7 @@ transcribed audio. Video columns are NULL when that camera was not recording.
 | 1 | 1796819242689.527 | 1796819242689527259 | 128 | 1 | 1.035 | 5.140 | 0.686 | 6.821 | -0.297 | 0.094 | 0.117 | 0.333 |
 | 1 | 1796819242700.181 | 1796819242700181394 | 130 | 1 | 0.866 | 5.207 | 0.572 | 7.026 | -0.297 | 0.133 | 0.133 | 0.351 |
 
-## lbw.sqlite
+### lbw.sqlite
 
 Balls bowled at a batter: sessions of type `pad` (mostly onto the pads) and `batpad`. Pitch frame:
 `x` along the pitch, stumps at `x = 0`, `z` lateral.

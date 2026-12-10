@@ -1,5 +1,10 @@
 # Arc LBW hackathon
 
+See the [repository README](../README.md) for the project overview, Python and
+FFmpeg installation, and a quick start with the included sample data. Run the
+commands in this guide from the repository root using the virtual environment's
+Python interpreter.
+
 See [Real-match LBW checkpoints](REAL_MATCH_PLAN.md) for the 11 December Arc
 validation plan and moving-mesh collision design. On receipt, point the inventory
 tool at the frozen raw-data directory and a separate output directory:
@@ -60,9 +65,10 @@ contact score, the abstention reason, and stump and LBW outputs. The tally count
 each visited delivery once. Delivery 40 is excluded.
 
 To score each selected delivery through the Python model on demand, run the local
-server and open `http://127.0.0.1:8765/`. Optionally pass `--input path/to/arc.jsonl`
-for a normalized Arc export. JSONL inputs supply summary fields, so the plot uses
-their markers when raw trajectories are unavailable.
+server and open `http://127.0.0.1:8765/`. The default server and the dashboard
+check below use the local `lbw.sqlite` snapshot. Pass `--input path/to/arc.jsonl`
+to use a normalized Arc export without the snapshot. JSONL inputs supply summary
+fields, so the plot uses their markers when raw trajectories are unavailable.
 
 ```powershell
 python arc-lbw-hackathon/demo_server.py
@@ -79,12 +85,14 @@ threshold unchanged. The **3D collision** view shows synthetic swept-sphere scen
 including an ambiguous overlap. The geometry is offline research evidence and is
 outside the frozen model. The delivery 12 note records the real video timing finding.
 
-From the repository root in PowerShell, with Python 3.13 and FFmpeg and FFprobe on PATH:
+## Sensor analysis
+
+With the local snapshot in place, run the sensor prototype using the saved
+annotations. Drop `--skip-video` when the source clips, FFmpeg and FFprobe are
+available and you want to extract video evidence.
 
 ```powershell
-python -m venv arc-lbw-hackathon/.venv
-arc-lbw-hackathon/.venv/Scripts/python.exe -m pip install -r arc-lbw-hackathon/requirements.txt
-arc-lbw-hackathon/.venv/Scripts/python.exe arc-lbw-hackathon/prototype.py --delivery 38
+python arc-lbw-hackathon/prototype.py --skip-video --delivery 38
 ```
 
 Run `python arc-lbw-hackathon/audit.py` for the standard-library-only audit. The scripts
@@ -117,7 +125,7 @@ After generating the sensor candidates, run the video verification checkpoint fr
 the repository root:
 
 ```powershell
-arc-lbw-hackathon/.venv/Scripts/python.exe arc-lbw-hackathon/video_validation.py --delivery 38
+python arc-lbw-hackathon/video_validation.py --delivery 38
 ```
 
 This inventories all clips and generates consecutive-frame contact sheets for the
