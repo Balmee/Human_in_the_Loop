@@ -52,6 +52,14 @@ def logit_contributions(features, model):
             zip(features, model["mean"], model["scale"], model["weights"], strict=True)]
 
 
+def lbw_outcome(contact_class, would_hit):
+    if contact_class == "BAT_FIRST":
+        return "NOT_LBW_ON_CONTACT_ORDER"
+    if contact_class == "PAD_FIRST" and would_hit is not None:
+        return "LBW_CANDIDATE" if would_hit else "NOT_LBW_ON_TRAJECTORY"
+    return "INCONCLUSIVE"
+
+
 def evaluate(delivery, model=None):
     """Accept one normalized Arc delivery, with optional tracked markers and projection."""
     identifier = delivery.get("delivery_id")
@@ -113,11 +121,7 @@ def evaluate(delivery, model=None):
                 source = "ball_only_model"
             else:
                 flags.append("contact_score_in_abstention_band")
-    decision = "INCONCLUSIVE"
-    if contact_class == "BAT_FIRST":
-        decision = "NOT_LBW_ON_CONTACT_ORDER"
-    elif contact_class == "PAD_FIRST" and would_hit is not None:
-        decision = "LBW_CANDIDATE" if would_hit else "NOT_LBW_ON_TRAJECTORY"
+    decision = lbw_outcome(contact_class, would_hit)
     model_score_calibrated = (model.get("score_calibrated") is True
                               if source == "ball_only_model" else None)
     model_calibration_status = None

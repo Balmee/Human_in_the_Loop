@@ -1,0 +1,438 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Arc | The contact window</title>
+<style>
+  :root { color-scheme:light; --ink:#152b29; --muted:#4b605a; --paper:#f4f3ed; --card:#fffefa;
+    --line:#d9ded5; --green:#195d46; --lime:#d7ea9a; --amber:#9c4e17; --quiet:#70837b;
+    font: 15px/1.5 "Segoe UI",system-ui,sans-serif; }
+  * { box-sizing:border-box; } body { margin:0; background:var(--paper); color:var(--ink); }
+  button,select { font:inherit; } button { cursor:pointer; }
+  button:focus-visible,select:focus-visible { outline:3px solid #b87b2d; outline-offset:2px; }
+  main { max-width:1320px; margin:auto; padding:26px clamp(16px,4vw,54px) 45px; }
+  header { background:#132f29; color:#f8f9ea; border-radius:18px; padding:25px clamp(19px,4vw,38px) 26px; }
+  .top { display:flex; justify-content:space-between; align-items:center; gap:14px; }
+  .brand { font-weight:760; letter-spacing:.09em; } .brand b { color:var(--lime); }
+  .source { color:#e8f1ca; border:1px solid #597466; border-radius:30px; padding:4px 11px; font-size:.84rem; }
+  h1,h2,p { margin:0; } h1 { font-size:clamp(2.15rem,6vw,4rem); line-height:1.06; letter-spacing:-.057em; margin:15px 0 5px; }
+  header p { color:#cddccd; max-width:48rem; } h2 { font-size:1.18rem; letter-spacing:-.025em; }
+  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin:17px 0 12px; }
+  .controls label { font-weight:700; } .controls select { min-width:180px; max-width:100%; }
+  button,select { color:var(--ink); background:var(--card); border:1px solid #a8b8ad; border-radius:8px; padding:6px 10px; }
+  button:hover,button[aria-pressed=true] { background:#e7efdc; border-color:#59836f; }
+  #cases { display:flex; flex-wrap:wrap; gap:6px; } #summary { margin-left:auto; color:var(--muted); }
+  .deck,.plots { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
+  .plots { grid-template-columns:.8fr 1.2fr; }
+  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:15px 17px; min-width:0; }
+  .desc,.foot { color:var(--muted); font-size:.9rem; } .desc { margin-top:3px; }
+  .card-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:5px 12px; }
+  .call { border-radius:26px; padding:3px 10px; background:#f3e7cb; color:#63370c; font-weight:700; font-size:.87rem; }
+  .call.resolved { background:#e0efce; color:#244f31; }
+  .score { margin-top:10px; } .band { height:10px; position:relative; border-radius:20px;
+    background:linear-gradient(90deg,#bcd5c4 0% 35%,#e9e6d9 35% 65%,#c8de91 65% 100%); }
+  #score-pin { position:absolute; width:4px; height:16px; background:#153127; top:-3px; border-radius:3px; transform:translateX(-50%); }
+  .key { display:flex; justify-content:space-between; gap:6px; color:var(--muted); font-size:.79rem; margin-top:4px; }
+  #special-metrics { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; color:var(--muted); }
+  .card canvas { width:100%; display:block; margin:6px 0 3px; }
+  #flight { height:181px; } #timing { height:157px; }
+  #waveform { height:181px; } #pinhole { height:233px; }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 15px; color:var(--muted); font-size:.84rem; }
+  .legend span::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%;
+    background:var(--swatch); margin-right:6px; }
+  .camera-controls { display:flex; flex-wrap:wrap; gap:7px 14px; align-items:center; }
+  .camera-controls label { display:flex; gap:6px; align-items:center; }
+  #camera-view { padding:3px 7px; font-size:.85rem; }
+  #feed-error { color:#8c3816; padding:5px 0 10px; }
+  #case-note { color:#315648; background:#e8efe1; padding:6px 9px; border-radius:6px; margin-top:8px; font-size:.87rem; }
+  .events { display:flex; gap:5px; flex-wrap:wrap; margin:6px 0; }
+  .events button { font-size:.81rem; padding:3px 7px; } .events button[aria-pressed=true] { font-weight:700; }
+  table { border-collapse:collapse; width:100%; margin:8px 0; text-align:left; font-variant-numeric:tabular-nums; }
+  th,td { padding:6px 8px; border-bottom:1px solid var(--line); } th:first-child,td:first-child { padding-left:0; }
+  th { font-size:.8rem; color:var(--muted); } th:not(:first-child),td:not(:first-child) { text-align:right; }
+  .bar { display:flex; height:7px; border-radius:8px; overflow:hidden; margin-top:5px; background:#eeede4; }
+  .bar i:nth-child(1){background:#377960} .bar i:nth-child(2){background:#b3663d} .bar i:nth-child(3){background:#dfddcd}
+  [hidden] { display:none !important; }
+  @media(max-width:880px) { .plots { grid-template-columns:1fr; } #summary { margin-left:0; } }
+  @media(max-width:610px) { .deck { grid-template-columns:1fr; } .source { font-size:.72rem; } header { border-radius:12px; } }
+</style>
+<main>
+  <header>
+    <div class="top"><span class="brand"><b>ARC</b> / LBW REVIEW</span><span class="source" id="source"></span></div>
+    <h1>The contact window</h1>
+    <p>Follow the ball into contact and compare a ball-only first-contact call with the evidence available to verify it.</p>
+  </header>
+  <div class="controls">
+    <label for="delivery">Delivery</label><select id="delivery"></select>
+    <button id="prev" type="button" aria-label="Previous delivery">←</button>
+    <button id="next" type="button" aria-label="Next delivery">→</button>
+    <div id="cases"></div><label id="follow-option" hidden><input id="follow" type="checkbox" checked> Follow latest</label><span id="summary"></span>
+  </div>
+  <p id="feed-error" role="status" hidden></p>
+  <div id="delivery-panels" hidden>
+  <section class="deck" aria-label="Model comparison">
+    <article class="card">
+      <div class="card-head"><h2>Generalised · Arc classifier</h2><span class="call" id="general-call"></span></div>
+      <p class="desc">Frozen seven-input model · 0.65 threshold in either direction</p>
+      <div class="score"><div class="band" aria-hidden="true"><div id="score-pin"></div></div>
+        <div class="key"><span>Pad first</span><span>Abstain</span><span>Bat first</span></div></div>
+      <p class="foot" id="score"></p>
+    </article>
+    <article class="card">
+      <div class="card-head"><h2>Specialised · Impact evidence</h2><span class="call" id="special-call"></span></div>
+      <p class="desc">Clipping-aware first rises + DSCM motion · surface requires verified geometry</p>
+      <div id="special-metrics"></div><p class="foot" id="geometry"></p>
+    </article>
+  </section>
+  <section class="plots" aria-label="Delivery evidence">
+    <article class="card">
+      <div class="card-head"><h2>Specialised model · Acceleration</h2><span class="foot">±50 ms around Arc contact</span></div>
+      <canvas id="waveform" role="img" aria-label="Acceleration magnitude with clipped samples and candidate first-rise intervals"></canvas>
+      <div class="legend" aria-hidden="true"><span style="--swatch:#286449">Raw magnitude</span><span style="--swatch:#a35224">Near-rail sample</span><span style="--swatch:#d6a274">Candidate onset interval</span></div>
+      <p class="foot" id="wave-note"></p>
+    </article>
+    <article class="card">
+      <div class="card-head"><h2>Impact timeline</h2><span class="foot">Milliseconds from Arc contact marker</span></div>
+      <canvas id="timing" role="img" aria-label="Legacy acceleration rises, clipping-aware rises and supported DSCM movement intervals"></canvas>
+      <div class="events" id="events" aria-label="Clipping-aware candidate details"></div>
+      <p class="foot" id="event-description"></p>
+      <p id="case-note" hidden></p>
+    </article>
+  </section>
+  <section class="plots" aria-label="Ball flight and pinhole camera">
+    <article class="card">
+      <div class="card-head"><h2>Ball flight</h2><span class="foot">Side view · metres</span></div>
+      <canvas id="flight" role="img" aria-label="Measured Arc ball positions by distance and height"></canvas>
+      <p class="foot" id="flight-note"></p>
+    </article>
+    <article class="card">
+      <div class="card-head"><h2>Pinhole camera</h2><label class="foot" for="camera-view">View <select id="camera-view"></select></label></div>
+      <canvas id="pinhole" role="img" aria-label="Selected delivery projected into the pinhole camera image plane"></canvas>
+      <div class="camera-controls">
+        <label class="foot" id="camera-scrub"><span>Flight time</span><input id="camera-time" type="range" min="0" max="0"><output id="camera-time-label"></output></label>
+        <span class="foot" id="camera-note"></span>
+      </div>
+    </article>
+  </section>
+  <section class="card" id="evaluation" hidden>
+    <h2>What the historical replay showed</h2>
+    <p class="desc" id="evaluation-context"></p>
+    <table><thead><tr><th scope="col">Decision rule</th><th scope="col">Correct</th><th scope="col">Wrong</th><th scope="col">Abstained</th></tr></thead>
+      <tbody id="outcomes"></tbody></table>
+    <p class="foot">The clipping benchmark added 11 candidate rises across 63 other contact windows and returned zero in 58 guarded pre-bounce windows and 36 quiet controls. Independent timing and fresh sessions are still needed to test the agreed error limits.</p>
+  </section>
+  </div>
+  <noscript>This replay needs JavaScript to display the delivery plots.</noscript>
+</main>
+<script id="arc-data" type="application/json"></script>
+<script>
+"use strict";
+const $ = id => document.getElementById(id);
+const embedded = $("arc-data").textContent;
+let dataset = {rows:[]};
+const labels = {BAT_FIRST:"Bat first", PAD_FIRST:"Pad first", UNCERTAIN:"Surface unresolved"};
+const caseNotes = {
+  8:"Footage and bounce alignment support a likely pad contact. The timing remains provisional.",
+  25:"The first rise aligns with the visible pad strike better than the largest sample on the clipped plateau.",
+  46:"Two clipping-aware rises are 16.1 ms apart. The second may continue the first strike; two distinct surfaces are unverified."
+};
+const colours = {paper:"#fffefa", grid:"#e0e4dc", ink:"#233c34", general:"#718980", clip:"#a35224", motion:"#286449"};
+const display = (value, decimals = 1) => Number.isFinite(value) ? value.toFixed(decimals) : "unavailable";
+const deliveryName = row => row.number == null ? row.id : `Delivery ${row.number}`;
+const el = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
+let selected = 0, selectedEvent = 0;
+
+function context(id) {
+  const canvas = $(id), width = canvas.clientWidth, height = canvas.clientHeight, ratio = window.devicePixelRatio || 1;
+  canvas.width = Math.max(1, Math.round(width * ratio));
+  canvas.height = Math.max(1, Math.round(height * ratio));
+  const ctx = canvas.getContext("2d");
+  ctx.scale(ratio, ratio); ctx.font = "12px Segoe UI, sans-serif";
+  return {ctx, width, height};
+}
+function line(ctx, x, y, x2, y2, colour, width = 1) {
+  ctx.beginPath(); ctx.strokeStyle=colour; ctx.lineWidth=width; ctx.moveTo(x,y); ctx.lineTo(x2,y2); ctx.stroke();
+}
+function dot(ctx, x, y, radius, colour) {
+  ctx.beginPath(); ctx.fillStyle=colour; ctx.arc(x,y,radius,0,Math.PI*2); ctx.fill();
+}
+function text(ctx, value, x, y, align = "left") {
+  ctx.fillStyle=colours.ink; ctx.textAlign=align; ctx.fillText(value,x,y);
+}
+function waveformPlot(row) {
+  const {ctx,width,height}=context("waveform"), samples=row.waveform||[];
+  if (!samples.length) { text(ctx,"Raw acceleration unavailable",width/2,height/2,"center"); return; }
+  const left=38, right=20, top=22, bottom=height-25;
+  const high=Math.max(1,...samples.map(s=>s[1]))*1.08;
+  const x=t=>left+(width-left-right)*(t+50)/100, y=m=>bottom-(bottom-top)*m/high;
+  for (let i=0;i<=4;i++) {
+    const m=high*i/4, t=-50+i*25;
+    line(ctx,left,y(m),width-right,y(m),colours.grid); text(ctx,m.toFixed(1),left-5,y(m)+4,"right");
+    line(ctx,x(t),top,x(t),bottom,t===0?colours.general:colours.grid);
+    text(ctx,t===0?"0":String(t),x(t),bottom+18,"center");
+  }
+  text(ctx,"Arc acceleration magnitude",left,13);
+  (row.specialised.acceleration.clipping_aware_candidates||[]).forEach((event,i)=>{
+    const [lo,hi]=event.rise_interval_ms, onset=hi-row.contact;
+    const start=Math.max(-50,lo===null?onset:lo-row.contact);
+    if (onset< -50 || onset>50) return;
+    ctx.fillStyle=i===selectedEvent?"#f0dcbf":"#f7ead6";
+    ctx.fillRect(x(start),top,Math.max(2,x(onset)-x(start)),bottom-top);
+    line(ctx,x(onset),top,x(onset),bottom,colours.clip,i===selectedEvent?2:1);
+  });
+  for(let i=1;i<samples.length;i++) {
+    const a=samples[i-1], b=samples[i];
+    if(b[0]-a[0]<=15) line(ctx,x(a[0]),y(a[1]),x(b[0]),y(b[1]),colours.motion,2);
+  }
+  for(const [t,m,clipped] of samples) dot(ctx,x(t),y(m),clipped?4:2,clipped?colours.clip:colours.motion);
+}
+function fitPinhole(ctx,width,height,fit) {
+  const points=fit.frames.flatMap(f=>[f.observed,f.projected]);
+  const u=points.map(p=>p[0]), v=points.map(p=>p[1]);
+  const left=Math.min(...u), top=Math.min(...v);
+  const dx=Math.max(1,Math.max(...u)-left), dy=Math.max(1,Math.max(...v)-top);
+  const scale=Math.min((width-44)/dx,(height-53)/dy);
+  const x=p=>(width-dx*scale)/2+(p-left)*scale, y=p=>(height-dy*scale)/2+(p-top)*scale;
+  ctx.fillStyle="#edf1eb"; ctx.fillRect(0,0,width,height);
+  for(const f of fit.frames) {
+    const [a,b]=f.observed, [c,d]=f.projected;
+    line(ctx,x(a),y(b),x(c),y(d),colours.general,1);
+    dot(ctx,x(a),y(b),3,colours.motion); dot(ctx,x(c),y(d),3,colours.clip);
+    if(f.role!=="train") {
+      ctx.beginPath();ctx.strokeStyle=colours.ink;ctx.lineWidth=1;ctx.arc(x(a),y(b),6,0,Math.PI*2);ctx.stroke();
+    }
+  }
+  text(ctx,"Observed ball centres",12,17); dot(ctx,132,13,3,colours.motion);
+  text(ctx,"Projected",width-87,17); dot(ctx,width-17,13,3,colours.clip);
+}
+function pinholePlot(row) {
+  const {ctx,width,height}=context("pinhole");
+  const fits=dataset.camera_fits?.[row.id]||[], mode=$("camera-view").value;
+  const fit=fits.find(f=>f.camera===mode), points=row.pinhole||[];
+  $("camera-scrub").hidden=Boolean(fit)||!points.length;
+  if(fit) {
+    fitPinhole(ctx,width,height,fit);
+    $("camera-note").textContent=`Held-out approach RMSE ${display(fit.held_out_rms_px)} px · Local fit, metric calibration unverified`;
+    return;
+  }
+  $("camera-note").textContent=points.length?"Virtual camera · projected Arc positions": "Camera projection unavailable · no visible Arc positions";
+  if(!points.length) { text(ctx,"No camera projection for this delivery",width/2,height/2,"center"); return; }
+  const scale=Math.min(width/960,height/360), w=960*scale, h=360*scale;
+  const x=u=>(width-w)/2+u*scale, y=v=>(height-h)/2+v*scale;
+  ctx.fillStyle="#132f29"; ctx.fillRect(0,0,width,height);
+  ctx.save(); ctx.beginPath(); ctx.rect(x(0),y(0),w,h); ctx.clip();
+  for(const [[a,b],[c,d]] of dataset.camera_grid||[]) line(ctx,x(a),y(b),x(c),y(d),"#3a5749");
+  const index=Math.min(points.length-1,Number($("camera-time").value));
+  for(let i=1;i<=index;i++) {
+    const a=points[i-1], b=points[i];
+    if (b[0]-a[0]<=35) line(ctx,x(a[1]),y(a[2]),x(b[1]),y(b[2]),"#a8db83",2);
+  }
+  for (const [time,colour,label] of [[row.bounce,"#a8db83","Bounce"],[row.contact,"#ffc387","Arc contact"]]) {
+    if(time==null) continue;
+    const target=time-row.flight_start;
+    const best=points.slice(0,index+1).reduce((a,b)=>Math.abs(b[0]-target)<Math.abs(a[0]-target)?b:a);
+    if (Math.abs(best[0]-target)<=20) {
+      ctx.fillStyle=colour;ctx.textAlign="left";ctx.fillText(label,x(best[1])+7,y(best[2])-8);
+      dot(ctx,x(best[1]),y(best[2]),4,colour);
+    }
+  }
+  const [t,u,v]=points[index];
+  dot(ctx,x(u),y(v),5,"#fff7e1");
+  ctx.restore();
+  $("camera-time-label").textContent=`${Math.round(t)} ms`;
+}
+function flightPlot(row) {
+  const {ctx,width,height} = context("flight");
+  if (!row.flight.length) { text(ctx,"Measured positions unavailable",width/2,height/2,"center"); return; }
+  const points = row.flight, xs = points.map(p=>p[1]), ys = points.map(p=>p[2]);
+  const low=Math.min(...xs), high=Math.max(...xs), floor=Math.min(0,...ys), ceiling=Math.max(1,...ys);
+  const x=v=>34+(width-51)*(v-low)/Math.max(high-low,.001), y=v=>height-26-(height-39)*(v-floor)/(ceiling-floor);
+  for (let i=0;i<=4;i++) {
+    const xx=low+(high-low)*i/4, yy=floor+(ceiling-floor)*i/4;
+    line(ctx,x(xx),13,x(xx),height-26,colours.grid); text(ctx,xx.toFixed(1),x(xx),height-8,"center");
+    line(ctx,34,y(yy),width-17,y(yy),colours.grid); text(ctx,yy.toFixed(1),29,y(yy)+3,"right");
+  }
+  for (let i=1;i<points.length;i++) {
+    const a=points[i-1], b=points[i];
+    if (b[0]-a[0]<=35) line(ctx,x(a[1]),y(a[2]),x(b[1]),y(b[2]),colours.general,1.5);
+  }
+  for (const p of points) dot(ctx,x(p[1]),y(p[2]),1.45,colours.motion);
+  for (const [time,colour] of [[row.bounce,colours.motion],[row.contact,colours.clip]]) {
+    if (time==null) continue;
+    const offset=time-row.flight_start;
+    const closest=points.reduce((a,b)=>Math.abs(b[0]-offset)<Math.abs(a[0]-offset)?b:a);
+    if (Math.abs(closest[0]-offset)<=20) {
+      dot(ctx,x(closest[1]),y(closest[2]),5,colour);
+      dot(ctx,x(closest[1]),y(closest[2]),2,colours.paper);
+    }
+  }
+}
+function timeline(row) {
+  const {ctx,width,height} = context("timing");
+  if (row.contact==null) { text(ctx,"Arc contact marker unavailable",width/2,height/2,"center"); return; }
+  const a=row.specialised.acceleration, motion=row.specialised.movement.events.filter(e=>e.supported_above_position_error);
+  const left=113, right=16, x=v=>left+(width-left-right)*(v+100)/200;
+  for (let i=-100;i<=100;i+=25) {
+    line(ctx,x(i),8,x(i),height-24,i===0?colours.ink:colours.grid);
+    if (width>420 || i%50===0) text(ctx,String(i),x(i),height-6,"center");
+  }
+  for (const [index,label] of ["Legacy · 25 ms","Clipping · 10 ms","DSCM movement"].entries()) {
+    const y=28+index*37;
+    text(ctx,label,0,y+4); line(ctx,left,y,width-right,y,colours.grid);
+  }
+  const drawInterval=(lo,hi,y,colour,active=false)=>{
+    if(hi< -100 || hi>100) return;
+    if(lo!==null) line(ctx,x(Math.max(-100,lo)),y,x(hi),y,colour,active?8:5);
+    dot(ctx,x(hi),y,active?5:3.5,colour);
+  };
+  for (const [i, group] of [a.legacy_candidates||[],a.clipping_aware_candidates||[]].entries()) {
+    group.forEach((event,j)=>{
+      const [lo,hi]=event.rise_interval_ms;
+      drawInterval(lo===null?null:lo-row.contact,hi-row.contact,28+i*37,i?colours.clip:colours.general,i===1&&j===selectedEvent);
+    });
+  }
+  for(const e of motion) {
+    drawInterval(e.offset_ms-e.time_uncertainty_ms,e.offset_ms+e.time_uncertainty_ms,102,colours.motion);
+  }
+}
+function showEvents(row) {
+  const a=row.specialised.acceleration, events=a.clipping_aware_candidates||[];
+  $("events").replaceChildren();
+  events.forEach((event,index)=>{
+    const button=el("button",`Rise ${index+1} · ${display(event.rise_interval_ms[1]-row.contact)} ms`);
+    button.type="button"; button.setAttribute("aria-pressed", String(index===selectedEvent));
+    button.onclick=()=>{
+      selectedEvent=index;showEvents(row);timeline(row);waveformPlot(row);
+      if (row.pinhole?.length && $("camera-view").value==="virtual") {
+        const target=event.rise_interval_ms[1]-row.flight_start;
+        const nearest=row.pinhole.reduce((best,p,i)=>Math.abs(p[0]-target)<Math.abs(row.pinhole[best][0]-target)?i:best,0);
+        $("camera-time").value=nearest; pinholePlot(row);
+      }
+      $("events").children[index].focus();
+    };
+    $("events").append(button);
+  });
+  const event=events[selectedEvent];
+  if (!event) {
+    $("event-description").textContent=Array.isArray(a.clipping_aware_candidates) ?
+      "No clipping-aware rises in the contact window." : "Raw acceleration or full contact window unavailable.";
+    return;
+  }
+  const [lo,hi]=event.rise_interval_ms;
+  const flags=event.review_flags.map(flag=>({
+    consistent_with_pitch_bounce:"consistent with pitch bounce",
+    consistent_with_later_turf_bounce:"consistent with a later turf bounce",
+    possible_continuation_of_earlier_rise:"possible continuation of the earlier rise"
+  })[flag]||flag);
+  $("event-description").textContent=[
+    lo===null ? `First rise ${display(hi-row.contact)} ms; lower bound unavailable` :
+      `Onset interval ${display(lo-row.contact)} to ${display(hi-row.contact)} ms`,
+    event.clipped?"clipped samples":"unclipped rise",...flags
+  ].join(" · ");
+}
+function update() {
+  const row=dataset.rows[selected], general=row.generalised, spec=row.specialised;
+  $("delivery").value=String(selected); $("prev").disabled=selected===0; $("next").disabled=selected===dataset.rows.length-1;
+  $("summary").textContent=`${selected+1} / ${dataset.rows.length}${row.speed==null?"":` · ${display(row.speed)} mph`}`;
+  for (const [node,output] of [[$("general-call"),general],[$("special-call"),spec]]) {
+    node.textContent=labels[output.call]; node.classList.toggle("resolved",output.call!=="UNCERTAIN");
+  }
+  $("score-pin").hidden=general.score==null; $("score-pin").style.left=`${100*general.score}%`;
+  $("score").textContent=general.score==null?"Score unavailable · required Arc fields missing":
+    `Bat-first model score ${display(general.score,3)} · uncalibrated`;
+  const acceleration=spec.acceleration.clipping_aware_candidates;
+  const movement=spec.movement.events.filter(e=>e.supported_above_position_error).length;
+  $("special-metrics").textContent=[
+    acceleration ? `${acceleration.length} acceleration candidate${acceleration.length===1?"":"s"}` : "Acceleration unavailable",
+    spec.movement.samples>=8 ? `${movement} supported movement candidate${movement===1?"":"s"}` : "Motion samples insufficient"
+  ].join(" · ");
+  $("geometry").textContent=spec.call!=="UNCERTAIN"?"Verified geometry resolved the first surface.":
+    spec.geometry_status==="NO_COLLISION_IN_HORIZON" ? "Geometry found no collision in its prediction window." :
+    "No verified geometry order. Candidate counts describe sensor evidence.";
+  $("flight-note").textContent=[
+    `Pitch bounce ${row.bounce==null?"unavailable":row.release==null?"recorded":`+${display(row.bounce-row.release)} ms`}`,
+    `Stump projection ${row.stump_projection==null?"unavailable":row.stump_projection?"hits":"misses"}`
+  ].join(" · ");
+  $("case-note").hidden=!(dataset.historical && caseNotes[row.number]);
+  $("case-note").textContent=dataset.historical ? caseNotes[row.number]||"" : "";
+  for (const button of $("cases").children) button.setAttribute("aria-pressed",String(Number(button.dataset.index)===selected));
+  $("wave-note").textContent=acceleration ?
+    `${spec.acceleration.legacy_candidates.length} legacy · ${acceleration.length} clipping-aware candidates. Select a rise in the timeline to locate it on the waveform and virtual flight.` :
+    "A complete raw acceleration window is required to compare candidate rises.";
+  const virtual=el("option","Virtual Arc camera"); virtual.value="virtual";
+  $("camera-view").replaceChildren(virtual);
+  for(const fit of dataset.camera_fits?.[row.id]||[]) {
+    const option=el("option",`${fit.camera} · local fit`); option.value=fit.camera; $("camera-view").append(option);
+  }
+  $("camera-time").max=String(Math.max(0,(row.pinhole?.length||0)-1)); $("camera-time").value=$("camera-time").max;
+  draw(row);
+}
+function draw(row) { showEvents(row); flightPlot(row); timeline(row); waveformPlot(row); pinholePlot(row); }
+function select(index, manual=false) {
+  if (index<0 || index>=dataset.rows.length) return;
+  if (manual) $("follow").checked=false;
+  selected=index; selectedEvent=0; update();
+}
+
+function loadDataset(next) {
+  const previous=dataset.rows[selected]?.id;
+  dataset=next;
+  $("source").textContent=next.historical?"Historical development replay":next.live?"Live Arc feed":"Supplied Arc feed";
+  $("follow-option").hidden=!next.live;
+  $("delivery-panels").hidden=!next.rows.length;
+  $("delivery").replaceChildren();
+  $("cases").replaceChildren();
+  if (!next.rows.length) {
+    $("summary").textContent="Waiting for a complete Arc delivery";
+    $("prev").disabled=true; $("next").disabled=true; return;
+  }
+  dataset.rows.forEach((row,index)=>{
+    const option=el("option",deliveryName(row)); option.value=index; $("delivery").append(option);
+    if(dataset.historical && caseNotes[row.number]) {
+      const button=el("button",`Delivery ${row.number}`); button.type="button"; button.dataset.index=index;
+      button.onclick=()=>select(index,true); $("cases").append(button);
+    }
+  });
+  $("evaluation").hidden=!dataset.scores;
+  $("outcomes").replaceChildren();
+  if(dataset.scores) {
+    $("evaluation-context").textContent=`${dataset.scores.generalised.assessable} scorable archived labels across ${dataset.rows.length} deliveries · zero independent contact-time references`;
+    for (const [key,title] of [["generalised","Generalised · frozen classifier"],
+      ["specialised","Specialised · verified geometry only"],["gate","Experimental · classifier with one non-bounce candidate"]]) {
+      const m=dataset.scores[key], tr=el("tr",""), description=el("td",title), bar=el("div","");
+      bar.className="bar"; bar.setAttribute("aria-hidden","true");
+      for(const v of [m.correct,m.wrong,m.abstentions]) {
+        const part=el("i",""); part.style.width=`${100*v/Math.max(1,m.assessable)}%`; bar.append(part);
+      }
+      description.append(bar); tr.append(description,el("td",m.correct),el("td",m.wrong),el("td",m.abstentions)); $("outcomes").append(tr);
+    }
+  }
+  const initial=dataset.rows.findIndex(row=>previous?row.id===previous:dataset.historical&&row.number===46);
+  select(next.live&&$("follow").checked?next.rows.length-1:Math.max(0,initial));
+}
+$("delivery").onchange=e=>select(Number(e.target.value),true);
+$("prev").onclick=()=>select(selected-1,true);
+$("next").onclick=()=>select(selected+1,true);
+$("follow").onchange=()=>{if($("follow").checked) select(dataset.rows.length-1);};
+for (const [id,event] of [["camera-view","change"],["camera-time","input"]]) {
+  $(id).addEventListener(event,()=>pinholePlot(dataset.rows[selected]));
+}
+window.addEventListener("resize",()=>{if(dataset.rows[selected])draw(dataset.rows[selected]);});
+
+let previousResponse="";
+async function refresh() {
+  try {
+    const response=await fetch("/api/showcase"), body=await response.text();
+    if(!response.ok) throw Error(JSON.parse(body).error);
+    if(body!==previousResponse) { loadDataset(JSON.parse(body)); previousResponse=body; }
+    $("feed-error").hidden=true;
+    if(dataset.live) setTimeout(refresh,1500);
+  } catch(error) {
+    $("feed-error").hidden=false; $("feed-error").textContent=`Arc feed unavailable · ${error.message}`;
+    setTimeout(refresh,2500);
+  }
+}
+if(embedded) loadDataset(JSON.parse(embedded));
+else { $("source").textContent="Connecting to Arc"; refresh(); }
+</script>
+</html>

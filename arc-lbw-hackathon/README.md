@@ -61,6 +61,62 @@ See [per-delivery replay](outputs/tables/arc_ball_only_replay.csv) and
 
 ## Demo visualizer
 
+### Judge showcase and both models
+
+Start the local server from the repository root, then open
+`http://127.0.0.1:8770/`. The default source is the supplied Arc database.
+
+```powershell
+python arc-lbw-hackathon/judge_showcase.py
+```
+
+- **Generalised** uses the frozen seven-input Arc score and its original
+  0.65 threshold. A call needs valid Arc marker, speed and position inputs.
+- **Specialised** compares the legacy acceleration and six-sample, 10 ms
+  first-rise intervals with supported DSCM movement intervals. The first
+  surface remains unresolved unless the existing calibrated-geometry path
+  supplies a verified order. The clipping gate is a historical diagnostic.
+
+The supplied snapshot is historical development data. The judge view includes
+all 68 deliveries for inspection. Its comparison uses the 37 scorable
+archived labels and excludes disputed labels. The replay includes shortcuts
+to deliveries 8, 25 and 46 so a judge can compare the sensor timing with the
+documented footage findings. [Evidence and limits](REAL_MATCH_PLAN.md#parallel-evidence-and-decision-replay)
+
+The specialised acceleration graph shows raw magnitude, near-rail samples and
+first-rise intervals. Select a timeline rise to highlight it on the waveform
+and move the virtual camera to that point in the flight. The pinhole panel
+uses the selected delivery's measured Arc positions in a virtual camera.
+Delivery 12 also has selectable iPhone 15 and iPhone 17 local fits, with
+measured-versus-projected pixel positions and held-out error. The virtual view
+and local phone fits provide no verified surface labels.
+
+When a new batch arrives, restart with one of the following sources. Use
+`--live` for a writer that appends complete newline-terminated deliveries.
+The dashboard can start before that file exists. All three modes keep the
+saved model frozen and omit the old review labels and delivery notes.
+For the current working record shape, see
+[Parallel contact evidence](#parallel-contact-evidence-and-held-out-evaluation)
+and [Live model views](#live-model-views). A new SQLite file must use the
+same Arc schema as the supplied snapshot.
+
+```powershell
+python arc-lbw-hackathon/judge_showcase.py --sqlite judges-arc.sqlite
+python arc-lbw-hackathon/judge_showcase.py --input judges-arc.jsonl
+python arc-lbw-hackathon/judge_showcase.py --live judges-live.jsonl
+```
+
+Use `--port` to change the local port. For a prediction export, pass
+`--predictions` with a fresh JSONL path. Add `--model generalised` or
+`--model specialised` to restrict the prediction JSONL to one model. An HTML
+export with `--html` always compares both. For verified geometry, attach the
+`collision_geometry.py` result to its JSONL delivery under
+`collision_geometry` and supply `--capture-manifest` with the matching
+delivery IDs, distinct camera references, measured synchronization bound and
+calibration ID. Keep reviewer labels out of the model feed.
+
+### Earlier demo and live view
+
 Open `outputs/arc-contact-demo.html` in a browser for the self-contained,
 video-free replay of the supplied deliveries. Use **Play** or select a delivery.
 The view shows measured positions, generic bounce and contact markers, the

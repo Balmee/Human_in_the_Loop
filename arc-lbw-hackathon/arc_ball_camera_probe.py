@@ -50,6 +50,20 @@ def reprojection(camera, world, pixels):
     return np.linalg.norm(projected[:, :2] / projected[:, 2:] - pixels, axis=1)
 
 
+def virtual_uv(points):
+    """Project Arc coordinates into the demo's fixed virtual camera."""
+    eye = np.array([9., 8., 20.])
+    forward = np.array([10., 1., 0.]) - eye
+    forward /= np.linalg.norm(forward)
+    right = np.cross(forward, [0., 1., 0.])
+    right /= np.linalg.norm(right)
+    down = np.cross(forward, right)
+    delta = points - eye
+    depth = delta @ forward
+    depth[depth <= 0] = np.nan
+    return 800 * (delta @ np.stack([right, down]).T) / depth[:, None] + [480, 180]
+
+
 def bounce_estimate(time, vertical_pixels):
     approaching = np.polyfit(time[2:7], vertical_pixels[2:7], 1)
     departing = np.polyfit(time[8:12], vertical_pixels[8:12], 1)

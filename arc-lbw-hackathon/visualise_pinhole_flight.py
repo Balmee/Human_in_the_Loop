@@ -7,23 +7,12 @@ import cv2
 import matplotlib.pyplot as plt
 import numpy as np
 from PIL import Image, ImageDraw
-from arc_ball_camera_probe import fit_camera
+from arc_ball_camera_probe import fit_camera, virtual_uv
 from audit import ROOT
 from video_validation import read_csv
 
 OUT = ROOT / "outputs"
 FIG = OUT / "figures"
-
-
-def virtual_uv(points):
-    eye = np.array([9., 8., 20.])
-    forward = np.array([10., 1., 0.]) - eye
-    forward /= np.linalg.norm(forward)
-    right = np.cross(forward, [0., 1., 0.])
-    right /= np.linalg.norm(right)
-    down = np.cross(forward, right)
-    delta = points - eye
-    return 800 * (delta @ np.stack([right, down]).T) / (delta @ forward)[:, None] + [480, 180]
 
 
 def main():
