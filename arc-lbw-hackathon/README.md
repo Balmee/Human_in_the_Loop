@@ -93,8 +93,10 @@ On delivery 46, choose **Bowler’s end** to look down the pitch and zoom in
 on the two candidate rises. The historical replay opens on this close-up.
 Use **Play** to replay the current camera window. The numbered markers use
 the nearest measured positions within 15 ms. The readout compares their
-lateral `z` coordinates when each rise maps to a distinct sample. Drag
-**Angle** to rotate the view or choose **Side-on** to return to the full flight.
+lateral `z` coordinates when each rise maps to a distinct sample. Drag the
+virtual camera image to orbit around the trajectory. Scroll, pinch, or use
+**Zoom** to enlarge the view. Use **Reset view** to restore the current
+camera preset, or choose **Side-on** to return to the full flight.
 Delivery 12 also has selectable iPhone 15 and iPhone 17 local fits, with
 measured-versus-projected pixel positions and held-out error. The virtual view
 and local phone fits provide no verified surface labels.
