@@ -70,6 +70,10 @@ Reserve two fresh development sessions and at least two separate, untouched
 holdout sessions. Capture the following targets in mixed order within each
 session. Vary speed, separation and tag across sessions where practical.
 
+Use the [four-session operator shot plan](capture_operator_plan.csv) to run
+each session in the listed attempt order. It contains 84 attempts per session.
+Keep the CSV with the recording crew so the reviewers see only the blind packet.
+
 | Intended action | Attempts per session | Evidence to capture |
 | --- | ---: | --- |
 | Bat only | 30 | Single contact, with pad close to the path on some deliveries |
