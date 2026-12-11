@@ -7,6 +7,35 @@ a reviewer inspect the evidence for bat-first or pad-first contact. The experime
 contact model can abstain when the evidence is insufficient. Stump projection is
 reported separately when the input provides it.
 
+## Judge showcase quick start
+
+Download and extract this repository, then open a terminal in the extracted
+folder (the one containing this README). For a browser-only walkthrough of the
+historical deliveries, open `arc-judge-replay.html` locally.
+[Saved judge replay](arc-judge-replay.html)
+
+To run the interactive Python server, follow the [Python 3.13 setup](#install-the-python-tools)
+below through the `pip install` step. For the full historical showcase, place
+the separately supplied `lbw.sqlite` snapshot beside this README. Then run
+`python arc-lbw-hackathon/judge_showcase.py` with the virtual environment active,
+or use its interpreter directly in PowerShell.
+
+```powershell
+& $lbwPython arc-lbw-hackathon/judge_showcase.py
+```
+
+If you only have the repository download, start the showcase with the bundled
+three-delivery sample feed.
+
+```powershell
+& $lbwPython arc-lbw-hackathon/judge_showcase.py --input arc-lbw-hackathon/outputs/showcase_mock_live.jsonl
+```
+
+On macOS or Linux, use `arc-lbw-hackathon/.venv/bin/python` in place of
+`& $lbwPython`. Open the local showcase in your browser, select a delivery to
+compare the two models, and press `Ctrl+C` in the terminal when finished. Both
+server modes run without FFmpeg or the video clips. [Local judge showcase](http://127.0.0.1:8770/)
+
 ## Open the demo
 
 Open the saved [browser replay](arc-lbw-hackathon/outputs/arc-contact-demo.html)
