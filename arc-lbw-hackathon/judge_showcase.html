@@ -33,6 +33,8 @@
   button:hover,button[aria-pressed=true] { color:#f5ebff; background:#322047; border-color:#9365d0; }
   input[type=range],input[type=checkbox] { accent-color:var(--violet); }
   #cases { display:flex; flex-wrap:wrap; gap:6px; margin-left:7px; }
+  .case-group { display:flex; align-items:center; gap:5px; padding-left:9px; border-left:1px solid var(--line); }
+  .case-group span { color:var(--muted); font-size:.78rem; }
   #cases button { background:transparent; font-size:.84rem; } #cases button[aria-pressed=true] { background:#322047; }
   #summary { margin-left:auto; color:var(--muted); font:.81rem var(--mono); }
   .stage,.plots { display:grid; gap:14px; margin-bottom:14px; }
@@ -57,7 +59,7 @@
   #play-camera:hover { background:var(--lilac); }
   .card canvas { width:100%; display:block; margin:7px 0 3px; }
   #pinhole { height:clamp(320px,34vw,490px); margin:0; }
-  #flight { height:175px; } #timing { height:160px; } #waveform { height:185px; }
+  #flight { height:200px; } #timing { height:185px; } #waveform { height:210px; }
   .review h2 { margin-bottom:12px; }
   #case-note { color:#dfd2f1; border-left:2px solid #b385f6; padding:3px 0 3px 10px; margin:9px 0 0; font-size:.85rem; }
   .events { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 8px; }
@@ -97,7 +99,7 @@
     <label for="delivery">Delivery</label><select id="delivery"></select>
     <button id="prev" type="button" aria-label="Previous delivery">←</button>
     <button id="next" type="button" aria-label="Next delivery">→</button>
-    <div id="cases"></div><label id="follow-option" hidden><input id="follow" type="checkbox" checked> Follow latest</label><span id="summary"></span>
+    <div id="cases" role="group" aria-label="Featured deliveries"></div><label id="follow-option" hidden><input id="follow" type="checkbox" checked> Follow latest</label><span id="summary"></span>
   </div>
   <p id="feed-error" role="status" hidden></p>
   <div id="delivery-panels" hidden>
@@ -142,20 +144,20 @@
   </section>
   <section class="plots" aria-label="Delivery evidence">
     <article class="card">
-      <div class="card-head"><h2>Specialised model · Acceleration</h2><span class="foot">±50 ms around Arc contact</span></div>
-      <canvas id="waveform" role="img" aria-label="Acceleration magnitude with clipped samples and candidate first-rise intervals"></canvas>
+      <div class="card-head"><h2>Specialised model · Acceleration</h2></div>
+      <canvas id="waveform" role="img" aria-label="Acceleration magnitude in Arc units versus time from Arc contact in milliseconds, with clipped samples and first-rise intervals"></canvas>
       <div class="legend" aria-hidden="true"><span style="--swatch:#9de7c1">Raw magnitude</span><span style="--swatch:#ffcb89">Near-rail sample</span><span style="--swatch:#b98ff7">Candidate onset interval</span></div>
       <p class="foot" id="wave-note"></p>
     </article>
     <article class="card">
-      <div class="card-head"><h2>Impact timeline</h2><span class="foot">Milliseconds from Arc contact marker</span></div>
-      <canvas id="timing" role="img" aria-label="Legacy acceleration rises, clipping-aware rises and supported DSCM movement intervals"></canvas>
+      <div class="card-head"><h2>Impact timeline</h2></div>
+      <canvas id="timing" role="img" aria-label="Detection methods versus time from Arc contact in milliseconds, showing legacy, clipping-aware and DSCM intervals"></canvas>
     </article>
   </section>
   <div class="inspection">
     <article class="card">
-      <div class="card-head"><h2>Ball flight</h2><span class="foot">Side view · metres</span></div>
-      <canvas id="flight" role="img" aria-label="Measured Arc ball positions by distance and height"></canvas>
+      <div class="card-head"><h2>Ball flight</h2><span class="foot">Side view</span></div>
+      <canvas id="flight" role="img" aria-label="Measured ball height versus position along the pitch, both in metres"></canvas>
       <p class="foot" id="flight-note"></p>
     </article>
   <section class="card" id="evaluation" hidden>
@@ -176,11 +178,21 @@ const $ = id => document.getElementById(id);
 const embedded = $("arc-data").textContent;
 let dataset = {rows:[]};
 const labels = {BAT_FIRST:"Bat first", PAD_FIRST:"Pad first", UNCERTAIN:"Surface unresolved"};
-const caseNotes = {
-  8:"Footage and bounce alignment support a likely pad contact. The timing remains provisional.",
-  25:"The first rise aligns with the visible pad strike better than the largest sample on the clipped plateau.",
-  46:"Two clipping-aware rises are 16.1 ms apart. The second may continue the first strike; two distinct surfaces are unverified."
-};
+const showcaseGroups = [
+  ["Unresolved bat/pad", [
+    [46,"Two clipping-aware rises are 16.1 ms apart. The second may continue the first strike; two distinct surfaces are unverified."],
+    [53,"Featured as an unresolved bat/pad example. The archived pad-first label is at delivery level; there is no independently timed contact pair."]
+  ]],
+  ["Pad examples", [
+    [35,"Selected as a pad example for the demo. An independent review label is unavailable."],
+    [71,"Selected as a pad example. The archived reviewer label was pad first."]
+  ]],
+  ["Bat examples", [
+    [45,"Selected as a bat example for the demo. An independent review label is unavailable."],
+    [76,"Selected as a bat example for the demo. An independent review label is unavailable."]
+  ]]
+];
+const caseNotes = new Map(showcaseGroups.flatMap(([,entries])=>entries));
 const colours = {paper:"#141219",grid:"#342c40",ink:"#d2c8df",general:"#a299bb",clip:"#ffd398",motion:"#9de7c1"};
 const display = (value, decimals = 1) => Number.isFinite(value) ? value.toFixed(decimals) : "unavailable";
 const deliveryName = row => row.number == null ? row.id : `Delivery ${row.number}`;
@@ -204,10 +216,19 @@ function dot(ctx, x, y, radius, colour) {
 function text(ctx, value, x, y, align = "left") {
   ctx.fillStyle=colours.ink; ctx.textAlign=align; ctx.fillText(value,x,y);
 }
+function axisTitles(ctx, xTitle, yTitle, left, right, top, bottom) {
+  ctx.save();
+  ctx.font="600 11px Segoe UI, sans-serif";
+  text(ctx,xTitle,(left+right)/2,bottom+36,"center");
+  ctx.translate(12,(top+bottom)/2); ctx.rotate(-Math.PI/2);
+  text(ctx,yTitle,0,0,"center");
+  ctx.restore();
+}
 function waveformPlot(row) {
   const {ctx,width,height}=context("waveform"), samples=row.waveform||[];
+  const left=57, right=20, top=20, bottom=height-42;
+  axisTitles(ctx,"Time from Arc contact (ms)","Acceleration magnitude (Arc units)",left,width-right,top,bottom);
   if (!samples.length) { text(ctx,"Raw acceleration unavailable",width/2,height/2,"center"); return; }
-  const left=38, right=20, top=22, bottom=height-25;
   const high=Math.max(1,...samples.map(s=>s[1]))*1.08;
   const x=t=>left+(width-left-right)*(t+50)/100, y=m=>bottom-(bottom-top)*m/high;
   for (let i=0;i<=4;i++) {
@@ -216,7 +237,6 @@ function waveformPlot(row) {
     line(ctx,x(t),top,x(t),bottom,t===0?colours.general:colours.grid);
     text(ctx,t===0?"0":String(t),x(t),bottom+18,"center");
   }
-  text(ctx,"Arc acceleration magnitude",left,13);
   (row.specialised.acceleration.clipping_aware_candidates||[]).forEach((event,i)=>{
     const [lo,hi]=event.rise_interval_ms, onset=hi-row.contact;
     const start=Math.max(-50,lo===null?onset:lo-row.contact);
@@ -395,14 +415,16 @@ function pinholePlot(row) {
 }
 function flightPlot(row) {
   const {ctx,width,height} = context("flight");
+  const left=53, right=17, top=16, bottom=height-42;
+  axisTitles(ctx,"Position along the pitch (m)","Ball height (m)",left,width-right,top,bottom);
   if (!row.flight.length) { text(ctx,"Measured positions unavailable",width/2,height/2,"center"); return; }
   const points = row.flight, xs = points.map(p=>p[1]), ys = points.map(p=>p[2]);
   const low=Math.min(...xs), high=Math.max(...xs), floor=Math.min(0,...ys), ceiling=Math.max(1,...ys);
-  const x=v=>34+(width-51)*(v-low)/Math.max(high-low,.001), y=v=>height-26-(height-39)*(v-floor)/(ceiling-floor);
+  const x=v=>left+(width-left-right)*(v-low)/Math.max(high-low,.001), y=v=>bottom-(bottom-top)*(v-floor)/(ceiling-floor);
   for (let i=0;i<=4;i++) {
     const xx=low+(high-low)*i/4, yy=floor+(ceiling-floor)*i/4;
-    line(ctx,x(xx),13,x(xx),height-26,colours.grid); text(ctx,xx.toFixed(1),x(xx),height-8,"center");
-    line(ctx,34,y(yy),width-17,y(yy),colours.grid); text(ctx,yy.toFixed(1),29,y(yy)+3,"right");
+    line(ctx,x(xx),top,x(xx),bottom,colours.grid); text(ctx,xx.toFixed(1),x(xx),bottom+18,"center");
+    line(ctx,left,y(yy),width-right,y(yy),colours.grid); text(ctx,yy.toFixed(1),left-5,y(yy)+3,"right");
   }
   for (let i=1;i<points.length;i++) {
     const a=points[i-1], b=points[i];
@@ -421,16 +443,18 @@ function flightPlot(row) {
 }
 function timeline(row) {
   const {ctx,width,height} = context("timing");
+  const left=131, right=17, top=12, bottom=height-42;
+  axisTitles(ctx,"Time from Arc contact (ms)","Detection method",left,width-right,top,bottom);
   if (row.contact==null) { text(ctx,"Arc contact marker unavailable",width/2,height/2,"center"); return; }
   const a=row.specialised.acceleration, motion=row.specialised.movement.events.filter(e=>e.supported_above_position_error);
-  const left=113, right=16, x=v=>left+(width-left-right)*(v+100)/200;
+  const x=v=>left+(width-left-right)*(v+100)/200, lane=i=>34+i*36;
   for (let i=-100;i<=100;i+=25) {
-    line(ctx,x(i),8,x(i),height-24,i===0?colours.ink:colours.grid);
-    if (width>420 || i%50===0) text(ctx,String(i),x(i),height-6,"center");
+    line(ctx,x(i),top,x(i),bottom,i===0?colours.ink:colours.grid);
+    if (width>420 || i%50===0) text(ctx,String(i),x(i),bottom+18,"center");
   }
   for (const [index,label] of ["Legacy · 25 ms","Clipping · 10 ms","DSCM movement"].entries()) {
-    const y=28+index*37;
-    text(ctx,label,0,y+4); line(ctx,left,y,width-right,y,colours.grid);
+    const y=lane(index);
+    text(ctx,label,24,y+4); line(ctx,left,y,width-right,y,colours.grid);
   }
   const drawInterval=(lo,hi,y,colour,active=false)=>{
     if(hi< -100 || hi>100) return;
@@ -440,11 +464,11 @@ function timeline(row) {
   for (const [i, group] of [a.legacy_candidates||[],a.clipping_aware_candidates||[]].entries()) {
     group.forEach((event,j)=>{
       const [lo,hi]=event.rise_interval_ms;
-      drawInterval(lo===null?null:lo-row.contact,hi-row.contact,28+i*37,i?colours.clip:colours.general,i===1&&j===selectedEvent);
+      drawInterval(lo===null?null:lo-row.contact,hi-row.contact,lane(i),i?colours.clip:colours.general,i===1&&j===selectedEvent);
     });
   }
   for(const e of motion) {
-    drawInterval(e.offset_ms-e.time_uncertainty_ms,e.offset_ms+e.time_uncertainty_ms,102,colours.motion);
+    drawInterval(e.offset_ms-e.time_uncertainty_ms,e.offset_ms+e.time_uncertainty_ms,lane(2),colours.motion);
   }
 }
 function showEvents(row) {
@@ -506,9 +530,10 @@ function update() {
     `Pitch bounce ${row.bounce==null?"unavailable":row.release==null?"recorded":`+${display(row.bounce-row.release)} ms`}`,
     `Stump projection ${row.stump_projection==null?"unavailable":row.stump_projection?"hits":"misses"}`
   ].join(" · ");
-  $("case-note").hidden=!(dataset.historical && caseNotes[row.number]);
-  $("case-note").textContent=dataset.historical ? caseNotes[row.number]||"" : "";
-  for (const button of $("cases").children) button.setAttribute("aria-pressed",String(Number(button.dataset.index)===selected));
+  const note=dataset.historical ? caseNotes.get(row.number) : null;
+  $("case-note").hidden=!note;
+  $("case-note").textContent=note||"";
+  for (const button of $("cases").querySelectorAll("button")) button.setAttribute("aria-pressed",String(Number(button.dataset.index)===selected));
   $("wave-note").textContent=acceleration ?
     `${spec.acceleration.legacy_candidates.length} legacy · ${acceleration.length} clipping-aware candidates. Select a rise in the timeline to locate it on the waveform and virtual flight.` :
     "A complete raw acceleration window is required to compare candidate rises.";
@@ -543,11 +568,21 @@ function loadDataset(next) {
   }
   dataset.rows.forEach((row,index)=>{
     const option=el("option",deliveryName(row)); option.value=index; $("delivery").append(option);
-    if(dataset.historical && caseNotes[row.number]) {
-      const button=el("button",`Delivery ${row.number}`); button.type="button"; button.dataset.index=index;
-      button.onclick=()=>select(index,true); $("cases").append(button);
-    }
   });
+  if(dataset.historical) {
+    for(const [name,entries] of showcaseGroups) {
+      const group=el("div",""); group.className="case-group";
+      group.append(el("span",name));
+      for(const [number] of entries) {
+        const index=dataset.rows.findIndex(row=>row.number===number);
+        if(index<0) continue;
+        const button=el("button",String(number)); button.type="button"; button.dataset.index=index;
+        button.setAttribute("aria-label",`Delivery ${number} · ${name}`);
+        button.onclick=()=>select(index,true); group.append(button);
+      }
+      if(group.children.length>1) $("cases").append(group);
+    }
+  }
   $("evaluation").hidden=!dataset.scores;
   $("outcomes").replaceChildren();
   if(dataset.scores) {

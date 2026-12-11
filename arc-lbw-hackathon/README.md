@@ -79,9 +79,11 @@ python arc-lbw-hackathon/judge_showcase.py
 
 The supplied snapshot is historical development data. The judge view includes
 all 68 deliveries for inspection. Its comparison uses the 37 scorable
-archived labels and excludes disputed labels. The replay includes shortcuts
-to deliveries 8, 25 and 46 so a judge can compare the sensor timing with the
-documented footage findings. [Evidence and limits](REAL_MATCH_PLAN.md#parallel-evidence-and-decision-replay)
+archived labels and excludes disputed labels. The quick-select row groups
+deliveries 46 and 53 as unresolved bat/pad examples, 35 and 71 as pad
+examples, and 45 and 76 as bat examples. These groups guide the demo.
+The side panel still shows the model call and available review evidence.
+[Evidence and limits](REAL_MATCH_PLAN.md#parallel-evidence-and-decision-replay)
 
 The specialised acceleration graph shows raw magnitude, near-rail samples and
 first-rise intervals. Select a timeline rise to highlight it on the waveform
