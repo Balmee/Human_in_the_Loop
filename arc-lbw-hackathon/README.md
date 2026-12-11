@@ -39,6 +39,9 @@ The live result now labels the source and calibration status. Do not use the
 ball-only score as calibrated confidence; the session data cannot calibrate it.
 Omitting `--model` runs the evidence-only baseline.
 
+See the [model decision and benchmark results](REAL_MATCH_PLAN.md#model-decision-for-the-current-arc-feed)
+for why the demo uses the saved model and which results still need live validation.
+
 To map and replay the supplied SQLite snapshot with zero video inputs, run:
 
 ```powershell

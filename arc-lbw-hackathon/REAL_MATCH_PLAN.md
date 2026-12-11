@@ -282,6 +282,42 @@ to produce a measured real-delivery prediction.
 The depth-two tree made 9 correct calls, 12 errors and 1 abstention in the mixed-session check. The full logistic model had 7 correct, 6 errors and 9 abstentions, and the reduced logistic model had 7 correct, 5 errors and 10 abstentions. Retain these [paired predictions](outputs/tables/arc_tree_comparison.csv) for the next model review.
 
 The [side-on crops](outputs/figures/pad_reference_views.jpg) show colour and motion candidates relative to manually outlined pads on deliveries 4, 12 and 40. Candidate overlap is visible in all three selected positive brackets. Its false-positive rate is unknown. Delivery 40 has conflicting first-contact labels. The offline [Arc pad baseline](pad_reference_experiment.py) uses only Arc features for inference and defaults to bat below the pad threshold or with missing required inputs. Holding all three references out of fitting gave bat defaults for 4 and 12 and a pad call for 40. No reference passed the trajectory quality screen. The grouped mixed-session check detected 1 of 9 reviewer pad-first deliveries and called 4 of 13 bat-first deliveries pad-first. Keep default calls identifiable in the [evaluation data](outputs/tables/pad_default_bat_checks.csv).
+
+## Model decision for the current Arc feed
+
+Use the saved seven-input logistic model at its **0.65 score threshold** as the
+experimental contact-order baseline for the demo and paired evaluation. Keep
+the 45 ms and 75 ms split trajectory fits and the existing 25 ms acceleration
+merge window. Use DSCM to surface candidate movement changes for review. Its
+contact-order output remains `UNKNOWN` until separate, verified geometry
+resolves it. Keep the stump projection as a separate input to the LBW review.
+
+| Decision | Evidence from the supplied 68-delivery export |
+|---|---|
+| Keep the frozen contact score and its abstention band. | The 0.65 threshold gave 7 correct calls, 6 wrong calls and 9 abstentions in the 22-delivery mixed-session diagnostic. At 0.58 it gave 10 correct calls, 8 wrong calls and 4 abstentions, including one additional bat-first delivery called pad-first. All 13 usable bat-first labels came from one session. Holding that session out leaves a single-class training set, so the available labels provide no independent bat-first performance estimate or basis for switching to XGBoost. [Saved threshold comparison](outputs/five_settings_heldout_summary.json) |
+| Keep the split line fits. | Across 221 forecasts on 42 deliveries, the 75 ms line fit had 22.96 cm 3D RMSE against later Arc samples. A same-window linear Kalman filter had 22.87 cm RMSE, a gain of about 1 mm. Across 43 deliveries with an injected 10 m/s velocity jump at the marker, the split line fits and a marker-reset Kalman filter recovered the full injected change. Continuous filtering recovered a median 59% in the 45 ms window and 86% in the 75 ms window. [Kalman benchmark](benchmark_arc_kalman.py) |
+| Keep the current detector and treat the 10 ms acceleration merge as an offline candidate. | Position-based PELT, with penalties selected on other sessions, resolved 0 of 432 injected pairs at 10–40 ms spacing. Lower penalties generated candidates in quiet flight. At 20 ms, the 10 ms acceleration merge recovered both injected events in 35 of 72 trials, compared with 0 of 72 at the current merge setting. Each of the 35 returned exactly two candidates, and both acceleration settings produced zero candidates in 36 quiet-flight controls. Shortening DSCM's merge produced extra candidates every time it matched both injected events. [PELT benchmark](benchmark_arc_pelt.py) |
+
+The forecast errors measure agreement with later sensor readings. The impact
+benchmarks use known changes injected into recorded sensor traces. The real
+export has no independently timed contact pairs, and reviewer labels provide
+delivery-level contact order only. These results support keeping the current
+configuration for experimental use. Match accuracy, score calibration and the
+timing of real close contacts still require independent references.
+
+For the demo, use the saved model and keep its `UNCERTAIN` outputs visible.
+The score is uncalibrated. For a live comparison, save the frozen predictions
+before joining the reviewer labels. Evaluate a shorter acceleration merge on
+independently timed contact pairs before changing the default. The two
+benchmarks read the supplied `lbw.sqlite` snapshot from the repository root and
+write their results to the specified directories. The snapshot is distributed
+separately from the repository. Run these commands from the repository root.
+
+```powershell
+python arc-lbw-hackathon/benchmark_arc_kalman.py arc-lbw-hackathon/outputs/benchmarks/kalman
+python arc-lbw-hackathon/benchmark_arc_pelt.py arc-lbw-hackathon/outputs/benchmarks/pelt
+```
+
 ## Paired live contact evaluation
 
 The frozen bundle compares seven-input thresholds 0.58 and 0.65 and four-input threshold 0.65. Use the same normalized Arc JSONL shape as live_arc.py. Save predictions before joining independent reviewer labels. From the repository root:
