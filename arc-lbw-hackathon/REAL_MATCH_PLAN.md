@@ -381,10 +381,43 @@ phone, with uncertainty from the different sound paths from the pitch and pad.
 
 Use deliveries 8 and 25 as examples of likely first pad-contact recovery,
 with 25 the stronger visual timing reference. The six-sample, 10 ms variant
-stays in offline evaluation. Keep the current baseline, merge window and
-contact-classifier settings for the demo. A change to the default needs
-independent references at batter contact, including single strikes and
-separately timed close pairs.
+now runs as parallel evidence when raw acceleration is supplied. The demo
+decision still uses the existing baseline, merge window and classifier settings.
+
+#### Parallel evidence and decision replay
+
+The candidate output reports an onset interval and records plausible pitch
+bounces, later turf bounces and continuations for review. Delivery 46 has two
+candidate rises separated by 16.1 ms. The second carries a possible continuation
+flag and neither has an independently verified batter-contact interval. The
+six-sample, 10 ms benchmark added 11 candidates across 63 other contact windows
+and produced zero candidates in 58 guarded pre-bounce windows and 36 quiet
+controls. The increase measures candidate sensitivity. Independent labels are
+needed to measure precision at batter contact.
+
+There are 37 scorable archived delivery-level labels from the 68-delivery
+replay and zero independent contact-time references. All 13 bat-first
+references come from one session.
+
+| Decision on the same 37 archived labels | Correct | Wrong | Abstained |
+| --- | ---: | ---: | ---: |
+| Frozen model | 13 | 4 | 20 |
+| Clipping-aware candidates alone | 0 | 0 | 37 |
+| Frozen model with exactly one non-bounce candidate | 8 | 1 | 28 |
+| Geometry-assisted | 0 | 0 | 37 |
+
+Neither rule that made a call miscalled an archived bat-first delivery as
+pad-first. The gated rule gave up five correct calls while avoiding three
+wrong calls. The geometry path had no verified inputs. The replay is
+descriptive and selects no replacement rule.
+
+For the next paired study, use the [capture and blind-review protocol](COLLISION_CAPTURE_PROTOCOL.md)
+and [reproducible contact evaluator](README.md#parallel-contact-evidence-and-held-out-evaluation).
+Keep whole sessions untouched for the final comparison. Select the rule
+with the most correct calls within the agreed limits of 10% wrong among
+calls made and 5% of all bat-first deliveries called pad-first, using
+95% Wilson upper bounds. The study currently has no new synchronized
+captures or held-out result.
 
 ## Paired live contact evaluation
 

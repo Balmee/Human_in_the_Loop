@@ -167,6 +167,66 @@ for the evidence and the decision to keep the demo settings.
 python arc-lbw-hackathon/benchmark_arc_clipping.py arc-lbw-hackathon/outputs/benchmarks/clipping
 ```
 
+### Parallel contact evidence and held-out evaluation
+
+To include acceleration evidence in `live_arc.py` output, supply
+`acceleration_samples` for the contact marker's ball tag on the same clock.
+Each item has `t_ms` and `axes` with three finite values in the raw Arc
+accelerometer units. Supply the full trace so the rolling baseline and
+thresholds match the replay. The trace must cover at least 50 ms on either
+side of `contact_t_ms`. Include `bounce_t_ms` and, when available,
+`turf_bounce_t_ms` as a list on that same clock.
+
+`acceleration_review` shows both the legacy 25 ms candidates and the
+clipping-aware 10 ms candidates. Timing uses the previous sample and the first
+threshold crossing, including when the largest sample occurs later on a
+clipped plateau. A missing previous sample in the same continuous segment
+leaves the lower bound null. Candidate flags preserve pitch-bounce, later
+turf-bounce and possible continuation explanations. Surface remains unresolved
+from acceleration alone. If separately verified `dscm_geometry_events` are
+available, supply `contact` (BAT or PAD), `time_ms`, `time_error_ms`,
+`verified` and `shared_clock_verified`. Only a unique time-interval match
+counts as a verified strike, and two verified strikes require disjoint
+reference and rise intervals. The existing live first-contact decision and
+LBW output still use the frozen settings.
+
+Use the [capture and blind-review protocol](COLLISION_CAPTURE_PROTOCOL.md)
+to create a manifest and reference files. Build one normalized Arc feed
+with delivery IDs matching the manifest. Include the calibrated
+`collision_geometry.py` result under `collision_geometry` where available.
+Lock predictions before combining them with reviewer labels. Run these
+commands from the repository root with fresh output paths:
+
+```powershell
+python arc-lbw-hackathon/contact_study.py predict study/manifest.json study/feed.jsonl study/predictions.json
+python arc-lbw-hackathon/contact_study.py select study/manifest.json study/predictions.json study/dev-references.json study/selection.json
+python arc-lbw-hackathon/contact_study.py score study/manifest.json study/predictions.json study/holdout-references.json study/holdout-report.json --selection study/selection.json
+```
+
+The report compares the frozen decision, acceleration candidates alone,
+the frozen decision restricted to exactly one non-bounce candidate, and
+geometry-assisted decisions on the same deliveries. It measures correct
+calls, wrong calls, abstentions and unscorable deliveries per 100. Legacy
+and clipping-aware timing are compared by unique matches to independently
+timed contacts, including how often both strikes in a confirmed pair at
+most 25 ms apart are recovered, and by unmatched rises and no-contact controls.
+On fresh development sessions the evaluator also checks paired bat-first
+and pad-first score thresholds. It selects the rule with the most correct
+calls among those with a 95% Wilson upper bound at or below 10% wrong among
+calls and 5% of all bat-first deliveries called pad-first. The held-out report
+checks the same limits for the locked rule. Missing feed records count as
+abstentions when a reference is available. Each first-contact class must
+appear in at least two independent sessions in each split.
+
+To reproduce the descriptive check with the supplied database and archived
+delivery-level labels, substitute these commands:
+
+```powershell
+python arc-lbw-hackathon/contact_study.py historical study/replay
+python arc-lbw-hackathon/contact_study.py predict study/replay/manifest.json study/replay/feed.jsonl study/replay/predictions.json
+python arc-lbw-hackathon/contact_study.py score study/replay/manifest.json study/replay/predictions.json study/replay/archived_reviewer_labels.json study/replay/report.json --historical-descriptive
+```
+
 ## Video verification
 
 After generating the sensor candidates, run the video verification checkpoint from

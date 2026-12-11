@@ -18,6 +18,12 @@ set the evidence-quality gates to `true` for those clips.
 - Record clock offset, drift, frame timestamp semantics, dropped-frame counts and
   a measured synchronization error bound. Audio sync alone is not adequate for
   millisecond contact ordering.
+- Map both sets of video presentation timestamps to Arc `contact_t_ms` units.
+  Record the mapping and its residuals using shared observable timing events
+  before and after each block. If an Arc-visible pitch bounce supplies an anchor,
+  verify the mapping against a separate landmark and include exposure timing,
+  residual drift and Arc sample spacing in the bound. Keep the blade, pad and
+  ball visible through the full contact window.
 
 ## Metric calibration
 
@@ -57,6 +63,79 @@ set the evidence-quality gates to `true` for those clips.
   threshold selection and fitting for final evaluation.
 - Freeze delivery IDs, label provenance, timing brackets, inclusion criteria and
   splits before scoring. Keep umpire outcomes separate from contact-order labels.
+
+## Next capture block
+
+Reserve two fresh development sessions and at least two separate, untouched
+holdout sessions. Capture the following targets in mixed order within each
+session. Vary speed, separation and tag across sessions where practical.
+
+| Intended action | Attempts per session | Evidence to capture |
+| --- | ---: | --- |
+| Bat only | 30 | Single contact, with pad close to the path on some deliveries |
+| Bat then pad | 20 | Pairs below 10 ms, around 10–25 ms and above 25 ms |
+| Pad only | 12 | Single contact, including blade near misses |
+| Pad then bat | 12 | Both close and visibly separated pairs |
+| Near miss | 10 | No batter contact, with pitch and later turf bounces when visible |
+
+These are operator targets. Save what actually happened, including failed and
+ambiguous attempts. Keep the target sequence out of the reviewer packet. At
+zero observed errors, the evaluator's 95% Wilson upper bounds require at least
+35 assessable calls for the 10% limit and 73 reviewed bat-first deliveries for
+the 5% limit. Allow for unscorable footage and repeat sessions if needed.
+Report the individual sessions alongside pooled rates because deliveries in
+the same session can share conditions and sources of error.
+
+## Blind review workflow
+
+Create a JSON manifest with one object per delivery. For example:
+
+```json
+[
+  {
+    "delivery_id": "new-delivery-001",
+    "session_id": "capture-dev-01",
+    "split": "development",
+    "camera_a": "capture-dev-01/001-a.mp4",
+    "camera_b": "capture-dev-01/001-b.mp4",
+    "sync_error_ms": 0.4,
+    "calibration_id": "calibration-dev-01"
+  }
+]
+```
+
+The sync value above illustrates the format. Enter the measured bound or
+`null` when no shared-clock bound is available. Keep the clock mapping,
+calibration and held-out control results with the capture. Keep clips labelled
+with IDs that do not reveal the intended contact. A session belongs to exactly
+one split and delivery IDs must be unique.
+
+Run from the repository root. Create a working folder first. Run the packet
+command with each split name to generate its blank review CSV.
+
+```powershell
+python arc-lbw-hackathon/contact_capture.py packet study/manifest.json study/dev-blind.csv --clips-root study/clips --split development
+python arc-lbw-hackathon/contact_capture.py adjudicate study/manifest.json study/dev-review-a.csv study/dev-review-b.csv study/dev-references.json --split development
+```
+
+Give each reviewer a separate copy of the blank CSV and the same two clips
+and clock mapping. Reviewers fill in distinct `reviewer_id` values, a
+`label`, and the earliest and latest `first_lo_ms` and `first_hi_ms` times
+consistent with the frames. For a confirmed second strike fill
+`second_surface` (`BAT` or `PAD`) and the second lower and upper times.
+Use `second_unresolved=yes` if there is a resolved first strike and the
+footage leaves a possible second strike uncertain. A simultaneous label
+also requires an interval; obscured or otherwise unresolvable first surface
+is `AMBIGUOUS`. Keep release, pitch and later turf bounces out of the
+batter-contact labels. Take notes on frame indices, occlusion and any
+disagreement without opening model or geometry predictions.
+
+Adjudication combines overlapping reviewer intervals with the measured sync
+bound. Distinct first and second intervals must remain separated after that
+expansion. Surface and timing disagreements remain visible as ambiguous or
+unresolved. The geometry operator works independently from the label
+reviewers using calibrated tracking and the pipeline below. Keep holdout
+labels sealed until the rule is selected from development sessions.
 
 ## Geometry input and output
 

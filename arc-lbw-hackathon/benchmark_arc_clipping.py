@@ -8,64 +8,18 @@ import numpy as np
 
 from audit import ROOT, write_csv
 from benchmark_arc_pelt import clean_flight, load_deliveries
-from prototype import contiguous, impacts, plt
+from clipping_acceleration import MERGE_MS, detect as detect_acceleration
+from prototype import plt
 
 
-MERGE_MS = (10, 25)
 MIN_CLEAN_SAMPLES = 4
 SUPPORT_SWEEP = (3, 4, 6, 8)
 CONTACT_HALF_WIDTH_MS = 50
 QUIET_GUARD_MS = 100
 
 
-def acceleration_trace(trace):
-    """Use the prototype's highest-magnitude sample at repeated timestamps."""
-    time = trace[:, 0]
-    axes = trace[:, 4:7]
-    order = np.lexsort((-np.linalg.norm(axes, axis=1), time))
-    unique, first = np.unique(time[order], return_index=True)
-    return unique - unique[0], axes[order[first]], unique[0]
-
-
 def detect(trace, config, minimum_support):
-    time, axes, origin = acceleration_trace(trace)
-    mag, old_excess, old_events = impacts(time, axes, config)
-    clipped = (abs(axes) >= config['clip_level']).any(axis=1)
-    new_excess = old_excess.copy()
-    clean_count = np.zeros(time.size, dtype=int)
-    thresholds = np.full(time.size, np.nan)
-    sections = [s for s in contiguous(time, config['gap_ms']) if s.size >= 7]
-    for section in sections:
-        clock = time[section]
-        clean = section[~clipped[section]]
-        clean_clock = time[clean]
-        half = config['baseline_ms'] / 2
-        left = np.searchsorted(clean_clock, clock - half)
-        right = np.searchsorted(clean_clock, clock + half, side='right')
-        clean_count[section] = right - left
-        for sample, a, b in zip(section, left, right):
-            if b - a >= minimum_support:
-                new_excess[sample] = mag[sample] - np.median(mag[clean[a:b]])
-        # Keep the legacy section threshold to isolate the baseline change.
-        excess = old_excess[section]
-        mad = np.median(abs(excess - np.median(excess)))
-        thresholds[section] = max(config['min_excess'], config['mad_multiplier'] * 1.4826 * mad)
-
-    def groups(excess, merge):
-        result = []
-        for section in sections:
-            eligible = section[excess[section] >= thresholds[section]]
-            if eligible.size:
-                for core in np.split(eligible, np.flatnonzero(np.diff(time[eligible]) > merge) + 1):
-                    result.append((core[np.argmax(excess[core])], core))
-        return result
-
-    old = {merge: groups(old_excess, merge) for merge in MERGE_MS}
-    for (_, original, *_), (_, replayed) in zip(old_events, old[config['merge_ms']], strict=True):
-        if not np.array_equal(original, replayed):
-            raise RuntimeError('Legacy detector replay differs from the prototype.')
-    new = {merge: groups(new_excess, merge) for merge in MERGE_MS}
-    return (time, origin, mag, clipped, old_excess, new_excess, clean_count, thresholds, old, new)
+    return detect_acceleration(trace[:, 0], trace[:, 4:7], config, minimum_support)
 
 
 def compare_groups(time, old, new, select):

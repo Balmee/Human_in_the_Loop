@@ -1,5 +1,6 @@
 """Build the live Arc-only evidence record and replay the verified development cases."""
 import argparse
+from functools import lru_cache
 import json
 import math
 from contextlib import closing
@@ -8,6 +9,11 @@ from pathlib import Path
 
 from audit import ROOT, write_csv
 from video_validation import read_csv
+
+
+@lru_cache(maxsize=1)
+def acceleration_config():
+    return json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
 
 
 def number(record, field):
@@ -118,7 +124,7 @@ def evaluate(delivery, model=None):
     if source == "ball_only_model":
         model_calibration_status = (model.get("calibration_status") or
                                     "uncalibrated_no_session_level_calibration")
-    return {"delivery_id": identifier, "speed_mph": speed, "release_t_ms": release,
+    result = {"delivery_id": identifier, "speed_mph": speed, "release_t_ms": release,
             "bounce_t_ms": bounce, "pitched_xz_m": pitch,
             "tracked_contact_t_ms": contact, "tracked_contact_xyz_m": position,
             "bounce_to_tracked_contact_ms": contact - bounce if None not in (bounce, contact) else None,
@@ -129,6 +135,11 @@ def evaluate(delivery, model=None):
             "contact_model_version": (geometry.get("model") if source == "registered_video_geometry"
                                        else model["version"] if model else None),
             "bat_first_model_score": score, "prototype_result": decision, "quality_flags": flags}
+    if "acceleration_samples" in delivery:
+        from clipping_acceleration import review_acceleration
+
+        result["acceleration_review"] = review_acceleration(delivery, acceleration_config())
+    return result
 
 
 def optional(row, field):
