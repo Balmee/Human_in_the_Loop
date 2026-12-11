@@ -298,9 +298,9 @@ resolves it. Keep the stump projection as a separate input to the LBW review.
 | Keep the split line fits. | Across 221 forecasts on 42 deliveries, the 75 ms line fit had 22.96 cm 3D RMSE against later Arc samples. A same-window linear Kalman filter had 22.87 cm RMSE, a gain of about 1 mm. Across 43 deliveries with an injected 10 m/s velocity jump at the marker, the split line fits and a marker-reset Kalman filter recovered the full injected change. Continuous filtering recovered a median 59% in the 45 ms window and 86% in the 75 ms window. [Kalman benchmark](benchmark_arc_kalman.py) |
 | Keep the current detector and treat the 10 ms acceleration merge as an offline candidate. | Position-based PELT, with penalties selected on other sessions, resolved 0 of 432 injected pairs at 10–40 ms spacing. Lower penalties generated candidates in quiet flight. At 20 ms, the 10 ms acceleration merge recovered both injected events in 35 of 72 trials, compared with 0 of 72 at the current merge setting. Each of the 35 returned exactly two candidates, and both acceleration settings produced zero candidates in 36 quiet-flight controls. Shortening DSCM's merge produced extra candidates every time it matched both injected events. [PELT benchmark](benchmark_arc_pelt.py) |
 
-The forecast errors measure agreement with later sensor readings. The impact
-benchmarks use known changes injected into recorded sensor traces. The real
-export has no independently timed contact pairs, and reviewer labels provide
+The forecast errors measure agreement with later sensor readings. The Kalman
+impact check and PELT benchmark used changes injected into recorded sensor
+traces. The real export has no independently timed contact pairs, and reviewer labels provide
 delivery-level contact order only. These results support keeping the current
 configuration for experimental use. Match accuracy, score calibration and the
 timing of real close contacts still require independent references.
@@ -317,6 +317,74 @@ separately from the repository. Run these commands from the repository root.
 python arc-lbw-hackathon/benchmark_arc_kalman.py arc-lbw-hackathon/outputs/benchmarks/kalman
 python arc-lbw-hackathon/benchmark_arc_pelt.py arc-lbw-hackathon/outputs/benchmarks/pelt
 ```
+
+### Clipping-aware detection and footage review
+
+The real-footage follow-up checked whether the detector was merging two
+qualifying peaks or missing a rise before the merge step. Both phones and their
+audio were reviewed for the seven deliveries labelled bat-then-pad. The existing
+detector produced identical peak times within ±150 ms of the Arc contact marker
+at 10 ms and 25 ms on all seven. The footage yielded zero independently timed
+bat-and-pad pairs. Delivery 46 had two sharp sounds 16.6–17.3 ms apart on the
+phones. The bat and pad overlapped at the deflection, leaving the sources of
+the sounds unresolved.
+
+On delivery 46, the raw acceleration rose again 16.1 ms after the detected peak
+and then clipped on all axes. The rolling median followed the clipped values,
+leaving the second rise below threshold. The offline benchmark excludes samples
+at the near-rail threshold from the rolling median. It preserves the existing
+detection threshold for each contiguous section and uses the original median
+when too few unclipped samples are available. Samples at the rail can still
+contribute to a candidate. With six unclipped samples required, the 10 ms
+setting found peaks 109.9 and 126.0 ms after Arc's bounce marker. The 25 ms
+setting grouped both rises into one candidate. The differences in the waveform
+support reviewing 46 as a possible pair, with the two contact surfaces still
+unresolved. [Clipping benchmark](benchmark_arc_clipping.py)
+
+Across the other 63 deliveries with a contact marker, the six-sample, 10 ms
+setting raised the candidate count from **54 to 65** within ±50 ms of the
+marker. Eleven deliveries had a new group with no threshold-crossing sample
+shared with an original group. Both baselines produced zero candidates in 36
+quiet-flight windows from the PELT comparison and in 58 longer guarded
+pre-bounce intervals. These sets overlap and come from the historical snapshot.
+The false-positive rate near batter contact remains unmeasured.
+
+| Deliveries with a new group | Footage finding |
+|---|---|
+| **8, 25** | Likely recovered pad strikes. The ball deflected off the front pad with the blade clear in both cases. The bounce timing checks are below. |
+| **66** | Likely low contact near the blade and front boot. The surface is obscured, and Arc has no pitch-bounce marker for a local timing tie. |
+| **9, 36** | Pad strikes were visible. Differences between the clip and Arc timing leave the added peaks unpaired. |
+| **28** | The added peak coincides with Arc's pitch-bounce marker, about 35 ms before its generic contact marker. Treat it as a likely pitch bounce. |
+| **52, 60** | Delivery 52 shows one resolvable deflection and one dominant sound. Its added peak is 12 ms after the original and could be part of the same response. The delivery 60 candidate occurs after the initial deflection as the ball drops toward the turf. |
+| **41, 75, 76** | The footage and clock alignment leave the added peaks unresolved. |
+
+#### Bounce alignment for deliveries 8 and 25
+
+The review used the pitch bounce as the timing landmark before comparing the
+added peak with the visible pad strike. Times in seconds are video presentation
+timestamps within each source clip. Audio intervals measure arrival at each
+phone, with uncertainty from the different sound paths from the pitch and pad.
+
+- **Delivery 8.** The behind-bowler clip shows the pitch bounce outside both
+  phone views. The iPhone 15 and iPhone 17 recorded a weak shared pulse at
+  99.8965 s and 99.8975 s, respectively, 351 and 350 ms before the pad-strike
+  sound. Arc's added peak is 353.0 ms after its bounce marker. This supports
+  the pairing if the weak pulse was the pitch bounce.
+- **Delivery 25.** The iPhone 15 frames bracket the pitch bounce at
+  4.788–4.821 s and the pad strike at 4.905–4.938 s. The nominal clock map
+  placed the bounce about 1.70–1.73 s too early. Aligning to the visible
+  bounce and allowing for the 4.8 ms interval from Arc's bounce marker to
+  its first clipped bounce sample projects the added peak to 4.898–4.937 s.
+  The peak falls on a clipped plateau. The initial acceleration rise gives
+  a better timing bracket of about 100–110 ms after the estimated physical
+  bounce, consistent with the 103–106 ms audio intervals across both phones.
+
+Use deliveries 8 and 25 as examples of likely first pad-contact recovery,
+with 25 the stronger visual timing reference. The six-sample, 10 ms variant
+stays in offline evaluation. Keep the current baseline, merge window and
+contact-classifier settings for the demo. A change to the default needs
+independent references at batter contact, including single strikes and
+separately timed close pairs.
 
 ## Paired live contact evaluation
 

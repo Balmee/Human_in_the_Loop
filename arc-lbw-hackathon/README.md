@@ -152,6 +152,21 @@ acceleration and trajectory PNGs in `outputs/figures/`, look up delivery 38 in
 rail warning, fitted motion, and contact abstention. Use `outputs/runtime.json` for the detector
 configuration and dependency versions recorded for the run.
 
+### Offline clipping-aware replay
+
+Use the separately supplied `lbw.sqlite` at the repository root to reproduce
+the clipping experiment. The replay compares the current rolling median with
+a median that excludes near-rail samples. It evaluates both merge windows and
+writes per-delivery comparisons, quiet-flight counts, and the delivery 46
+trace. For the footage review, use the matching clips under `lbw-videos/` and
+check the pitch-bounce bracket before assigning an Arc peak to a visible strike.
+See the [footage findings and bounce alignment](REAL_MATCH_PLAN.md#clipping-aware-detection-and-footage-review)
+for the evidence and the decision to keep the demo settings.
+
+```powershell
+python arc-lbw-hackathon/benchmark_arc_clipping.py arc-lbw-hackathon/outputs/benchmarks/clipping
+```
+
 ## Video verification
 
 After generating the sensor candidates, run the video verification checkpoint from
