@@ -85,6 +85,36 @@ threshold unchanged. The **3D collision** view shows synthetic swept-sphere scen
 including an ambiguous overlap. The geometry is offline research evidence and is
 outside the frozen model. The delivery 12 note records the real video timing finding.
 
+### Live model views
+
+Run `python arc-lbw-hackathon/demo_server.py --live arc-live.jsonl` and open
+`http://127.0.0.1:8765/`. The writer should append one newline-terminated JSON
+object per delivery with a unique `delivery_id`. The page can start before the
+feed file exists. To rehearse the same views with recorded deliveries, use
+`--live arc-lbw-hackathon/outputs/showcase_mock_live.jsonl --mock`.
+
+- **Arc classifier.** Supply `speed_mph`, `bounce_t_ms`, `contact_t_ms`,
+  `pitched_xz_m` and `contact_xyz_m` for the seven-input score and its
+  contribution chart. The score is uncalibrated.
+- **DSCM.** Supply `contact_trajectory_samples` from the contact marker's ball
+  tag, covering up to 100 ms either side. Each sample has `t_ms` on the
+  `contact_t_ms` clock, `xyz_m` and `is_valid_location`. When the contact
+  sample list is absent or empty, the view uses `trajectory_samples` on
+  the same clock. Velocity changes are compared with the bound derived from
+  ±5 cm position error per axis. The view reports `UNKNOWN` contact order
+  until separate geometry resolves it.
+- **Optional DSCM geometry.** If independent camera validation resolves two
+  contacts, supply `dscm_geometry_events` with one `BAT` and one `PAD` event.
+  Each needs `contact`, `time_ms`, `time_error_ms`, `verified: true` and
+  `shared_clock_verified: true`. Contact intervals must be separated. The view
+  reports separately whether the sensor candidates corroborate the camera
+  order. Omit this field for the current footage and for unverified live footage.
+
+The pinhole view is a historical delivery 12 example. It lets you change phones
+and inspect pixel residuals for fit frames, held-out approach frames and the
+excluded contact sequence. This local fit did not establish metric calibration
+and supplies no verified geometry events to either model.
+
 ## Sensor analysis
 
 With the local snapshot in place, run the sensor prototype using the saved

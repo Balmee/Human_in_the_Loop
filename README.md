@@ -10,8 +10,12 @@ reported separately when the input provides it.
 ## Open the demo
 
 Open the saved [browser replay](arc-lbw-hackathon/outputs/arc-contact-demo.html)
-from your local checkout and select a delivery or press **Play**. The replay has
-everything it needs in the HTML file.
+from your local checkout and select a delivery or press **Play**. The Arc
+classifier view shows what each input contributed to the score. The Directional
+Sequential Collision Model (DSCM) view shows velocity changes around the contact
+marker and the error bound each must exceed. The delivery 12 pinhole example
+compares projected Arc positions with observed ball centres in both phone views.
+The replay has everything it needs in the HTML file.
 
 ## Install the Python tools
 
@@ -46,9 +50,23 @@ root, use the virtual environment you created above.
 ```
 
 Open [the local dashboard](http://127.0.0.1:8765/) and select a delivery.
-This mode uses the saved JSONL summary and displays its tracking markers. Press
-`Ctrl+C` in the terminal to stop the server. To watch a normalized Arc feed,
-pass `--live path/to/arc-live.jsonl` in place of `--input`.
+This mode uses the saved JSONL summary and displays its tracking markers. Use
+the saved browser replay above for the historical movement fits or rehearse both
+views with the included mock feed.
+
+```powershell
+& $lbwPython arc-lbw-hackathon/demo_server.py --live arc-lbw-hackathon/outputs/showcase_mock_live.jsonl --mock
+```
+
+For the live session, point the server at the normalized JSONL feed.
+
+```powershell
+& $lbwPython arc-lbw-hackathon/demo_server.py --live arc-live.jsonl
+```
+
+The page follows the newest complete delivery as lines arrive. Both model views
+use the selected delivery. Include same-clock contact-window samples for DSCM.
+Press `Ctrl+C` in the terminal to stop the server. [Live feed fields](arc-lbw-hackathon/README.md#live-model-views)
 
 **Run the historical dataset analysis.** Get the supplied `lbw.sqlite` snapshot
 and, for video review, the `lbw-videos/` directory. Place them at the repository

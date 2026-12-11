@@ -2,6 +2,7 @@
 import argparse
 import base64
 import json
+import math
 import sqlite3
 from contextlib import closing
 from dataclasses import asdict
@@ -9,9 +10,16 @@ from http.server import BaseHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import parse_qs, urlsplit
 
+import numpy as np
+
+from arc_ball_camera_probe import fit_camera
 from audit import ROOT
 from compare_live_settings import predict as predict_settings
-from live_arc import evaluate
+from directional_sequential_collision import (
+    CONTACT_WINDOW_MS, POSITION_ERROR_M, classify_contact_order, corroborate_events,
+    detect_candidate_events, sqlite_contact_samples,
+)
+from live_arc import contact_features, coordinates, evaluate, logit_contributions, number
 from swept_sphere import Volume, predict
 from video_validation import read_csv
 
@@ -70,6 +78,49 @@ def geometry_examples():
     return rows
 
 
+def camera_example():
+    tables = ROOT / "outputs/tables"
+    pairs = read_csv(tables / "delivery_12_arc_camera_pairs.csv")
+    result = []
+    for probe in read_csv(tables / "delivery_12_arc_camera_probe.csv"):
+        rows = [row for row in pairs if row["camera"] == probe["camera"]]
+        world = np.array([json.loads(row["paired_arc_point_m"]) for row in rows])
+        pixels = np.array([[float(row["pixel_u"]), float(row["pixel_v"])] for row in rows])
+        fit = [row["fit_role"] == "train" for row in rows]
+        homogeneous = np.c_[world, np.ones(len(world))] @ fit_camera(world[fit], pixels[fit]).T
+        projected = homogeneous[:, :2] / homogeneous[:, 2:]
+        result.append({"camera": probe["camera"],
+                       "fit_rms_px": float(probe["fit_rms_px"]),
+                       "held_out_rms_px": float(probe["held_out_precontact_rms_px"]),
+                       "contact_rms_px": float(probe["excluded_contact_sequence_rms_px"]),
+                       "frames": [
+                           {"frame": int(row["frame"]), "role": row["fit_role"],
+                            "observed": observed.tolist(), "projected": prediction.tolist(),
+                            "error_px": float(np.linalg.norm(prediction - observed))}
+                           for row, observed, prediction in zip(rows, pixels, projected, strict=True)
+                       ]})
+    return result
+
+
+def movement_review(record, anchor, samples, source):
+    screen = detect_candidate_events(samples)
+    contacts = record.get("dscm_geometry_events")
+    order = {"classification": "UNKNOWN", "reason": "two_verified_geometry_contacts_required"}
+    agreement = "UNKNOWN"
+    if (isinstance(contacts, list) and len(contacts) == 2 and
+            all(isinstance(event, dict) and event.get("shared_clock_verified") is True and
+                event.get("contact") in ("BAT", "PAD") and
+                all(type(event.get(key)) in (int, float) and math.isfinite(event[key])
+                    for key in ("time_ms", "time_error_ms")) for event in contacts) and
+            contacts[0]["contact"] != contacts[1]["contact"]):
+        order = classify_contact_order(contacts)
+        agreement = corroborate_events(screen["candidate_events"], contacts)
+    return {"source": source, "status": screen["status"], "samples": screen["valid_samples"],
+            "position_error_m": POSITION_ERROR_M, "order": order, "agreement": agreement,
+            "events": [{**event, "offset_ms": event["time_ms"] - anchor}
+                       for event in screen["candidate_events"]]}
+
+
 class Replay:
     def __init__(self, input_path=None, live=False, mock=False):
         self.model = json.loads((ROOT / "outputs/arc_contact_model.json").read_text(encoding="utf-8"))
@@ -83,9 +134,13 @@ class Replay:
             self.database = (ROOT / config["database"]).resolve(strict=True)
             input_path = ROOT / "outputs/arc_ball_only_input.jsonl"
         self.labels = {}
+        self.contact_indices = {}
         if self.database:
             with closing(self.connect()) as conn:
-                self.labels = dict(conn.execute("SELECT delivery_id, delivery FROM deliveries"))
+                for identifier, delivery, contact_index in conn.execute(
+                        "SELECT delivery_id, delivery, contact_index FROM deliveries"):
+                    self.labels[identifier] = delivery
+                    self.contact_indices[delivery] = contact_index
         self.paired = {}
         if self.database:
             path = ROOT / "outputs/historical_trajectory_paired_predictions.jsonl"
@@ -93,6 +148,9 @@ class Replay:
         self.records = [] if live else self.read_records(input_path)
         self.checks = threshold_checks(self.model["score_threshold"])
         self.heldout = json.loads((ROOT / "outputs/five_settings_heldout_summary.json").read_text())
+        self.camera = camera_example()
+        self.dscm_development = json.loads((ROOT / "outputs/directional_sequential_model.json")
+                                           .read_text(encoding="utf-8"))
         self.delivery57 = next((row for row in read_csv(ROOT / "outputs/tables/five_settings_heldout.csv")
                                if row["protocol"] == "within_session_ordered_blocks"
                                and row["delivery"] == "57"), None)
@@ -124,6 +182,7 @@ class Replay:
                 "version": self.model["version"], "threshold": self.model["score_threshold"],
                 "threshold_checks": self.checks, "heldout": self.heldout,
                 "delivery57": self.delivery57,
+                "camera": self.camera, "dscm_development": self.dscm_development,
                 "geometry_examples": geometry_examples(),
                 "deliveries": [{"id": row["delivery_id"], "label": self.display_label(row, i)}
                                for i, row in enumerate(self.snapshot())]}
@@ -135,7 +194,33 @@ class Replay:
     def run(self, index):
         record = self.snapshot()[index]
         prediction = evaluate(record, self.model)
+        explanation = None
+        if prediction["bat_first_model_score"] is not None:
+            features = contact_features(record)
+            contributions = logit_contributions(features, self.model)
+            explanation = {"intercept": self.model["intercept"],
+                           "features": [{"name": name, "value": feature, "effect": effect}
+                                        for name, feature, effect in
+                                        zip(self.model["features"], features, contributions, strict=True)]}
         delivery = self.labels.get(record["delivery_id"])
+        anchor = prediction["tracked_contact_t_ms"]
+        contact_samples = []
+        motion_source = "Arc contact-window samples"
+        if delivery is not None:
+            motion_source = "SQLite · contact marker's ball tag"
+            with closing(self.connect()) as conn:
+                anchor, contact_samples = sqlite_contact_samples(conn, delivery, self.contact_indices[delivery])
+        elif anchor is not None:
+            raw_contact = record.get("contact_trajectory_samples")
+            if not raw_contact:
+                raw_contact = record.get("trajectory_samples") or []
+                motion_source = "Arc full trajectory · contact window"
+            for sample in raw_contact:
+                t = number(sample, "t_ms")
+                xyz = coordinates(sample, "xyz_m", 3)
+                if (sample.get("is_valid_location") is True and t is not None and xyz is not None and
+                        abs(t - anchor) <= CONTACT_WINDOW_MS):
+                    contact_samples.append({"t_ms": t, "xyz_m": xyz})
         points = []
         if delivery is not None and record.get("release_t_ms") is not None:
             release = record["release_t_ms"]
@@ -156,7 +241,9 @@ class Replay:
                       if s.get("is_valid_location") is True and s.get("xyz_m") is not None]
         paired = self.paired.get(record["delivery_id"]) or predict_settings(record, self.bundle)
         return {"index": index, "delivery": self.display_label(record, index),
-                "prediction": prediction, "positions": points, "paired": paired}
+                "prediction": prediction, "positions": points, "paired": paired,
+                "arc_explanation": explanation,
+                "dscm": movement_review(record, anchor, contact_samples, motion_source)}
 
 
 def export_replay(replay, destination):

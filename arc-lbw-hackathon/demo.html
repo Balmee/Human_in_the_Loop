@@ -29,13 +29,29 @@ dl{margin:13px 0 0;display:grid;grid-template-columns:1fr auto;gap:7px 10px}dt{c
 table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right;border-bottom:1px solid var(--edge);font-variant-numeric:tabular-nums}th:first-child{text-align:left;font-weight:500}
 .scroll-table{overflow:auto}.evidence-images{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:16px}.evidence-images figure{margin:0}.evidence-images img{width:100%;display:block;border-radius:8px}.evidence-images figcaption{margin-top:8px;color:var(--muted)}.experiment details{margin-top:14px}.experiment summary{cursor:pointer;color:var(--green)}
 #geometry{width:100%;height:252px;display:block;background:#13241d;border-radius:8px}.geometry-result{font-size:24px;letter-spacing:-.025em;font-weight:700}.contact-time{font-variant-numeric:tabular-nums}
+.model-views{display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}
+.model-views .experiment h2{font-size:23px}.model-views .minor{margin-bottom:10px}
+.model-views .delivery-label,.chart-value{color:var(--ink);font-variant-numeric:tabular-nums}
+.effects{display:grid;gap:7px;margin:15px 0;font-variant-numeric:tabular-nums}
+.effect{display:grid;grid-template-columns:minmax(105px,1.35fr) minmax(58px,1fr) 48px;align-items:center;gap:8px;font-size:13px}
+.effect-track{height:11px;position:relative;background:linear-gradient(90deg,transparent calc(50% - .5px),var(--muted) 50%,transparent calc(50% + .5px))}
+.effect-bar{position:absolute;top:3px;height:5px;background:var(--blue)}
+.effect-bar.negative{background:var(--green)}.effect strong{text-align:right}
+.effect small{display:block;color:var(--muted);font-size:12px}
+.plot{display:block;width:100%;height:216px;background:#13241d;border-radius:8px}
+#pinholePlot{height:300px}
+.plot-key{display:flex;gap:12px;flex-wrap:wrap;color:var(--muted);font-size:12px;margin:6px 0 9px}
+.plot-key b{font-weight:600}.plot-key .amber{color:var(--gold)}
+#eventPick{max-width:100%;margin:4px 0}
+#pinholeSummary{margin-top:12px}#pinholeSummary th,#pinholeSummary td{padding:5px 0}
+@media(max-width:860px){.model-views{grid-template-columns:1fr}}
 @media(max-width:790px){main{width:calc(100% - 30px)}.hero{align-items:start;flex-direction:column}.layout,.lower{grid-template-columns:1fr}.chart{min-height:0}.chart canvas{height:265px}.metrics{grid-template-columns:repeat(2,1fr)}.sequence button{width:22px;height:22px}}
 @media(max-width:640px){.experiment-grid{grid-template-columns:1fr;gap:10px}header{gap:8px;flex-wrap:wrap}.jump{gap:9px}}
 </style>
 </head>
 <body>
 <main>
-<header><div class="brand">arc<span>.</span></div><nav class="jump" aria-label="Demo views"><a href="#settings">Model comparison</a><a href="#delivery57">Delivery 57</a><a href="#evidence">Camera evidence</a><a href="#threshold">Thresholds</a><a href="#collision">3D collision</a></nav><div class="source" id="source">Loading data</div></header>
+<header><div class="brand">arc<span>.</span></div><nav class="jump" aria-label="Demo views"><a href="#arc-model">Arc classifier</a><a href="#dscm">DSCM</a><a href="#evidence">Pinhole validation</a><a href="#settings">Threshold settings</a><a href="#collision">3D collision</a></nav><div class="source" id="source">Loading data</div></header>
 <section class="hero"><h1>Contact review</h1><div class="controls">
 <button id="prev" aria-label="Previous delivery" disabled>Previous</button>
 <select id="select" aria-label="Delivery" disabled></select>
@@ -56,6 +72,27 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right
 <div class="lower"><section class="panel"><h2>Arc ball metrics</h2><div class="metrics"><div><span>Speed</span><strong id="speed">—</strong></div><div><span>Bounce to contact</span><strong id="elapsed">—</strong></div><div><span>Pitch x / z</span><strong id="pitch">—</strong></div><div><span>Contact height</span><strong id="height">—</strong></div></div></section>
 <section class="panel"><h2>Replay tally <span class="minor" id="progress"></span></h2><div class="counts"><div><strong id="batCount" class="bat">0</strong><span>Bat first</span></div><div><strong id="padCount" class="pad">0</strong><span>Pad first</span></div><div><strong id="uncertainCount" class="uncertain">0</strong><span>Uncertain</span></div></div></section></div>
 <nav id="sequence" class="sequence" aria-label="Select a delivery"></nav>
+<div class="model-views">
+<section class="panel experiment" id="arc-model">
+<h2>Arc contact classifier</h2>
+<p class="minor delivery-label" id="arcDelivery">Waiting for a delivery</p>
+<p class="minor">Seven ball-tracking inputs shift the score from the model’s starting value. Bars show the signed contribution in log-odds. The logistic transform maps their sum to the score.</p>
+<div class="plot-key"><b class="pad">← Towards pad first</b><b class="bat">Towards bat first →</b></div>
+<div class="effects" id="arcEffects" role="list" aria-label="Model input contributions"></div>
+<p id="arcSummary" class="chart-value" aria-live="polite"></p>
+</section>
+<section class="panel experiment" id="dscm">
+<h2>Directional Sequential Collision Model</h2>
+<p class="minor delivery-label" id="motionDelivery">Waiting for a delivery</p>
+<p class="minor">Local pre- and post-event velocity fits flag movement when the change exceeds the error bound. Contact order requires independently verified bat and pad geometry.</p>
+<canvas class="plot" id="movementPlot" role="img" aria-label="Velocity changes and their position-error bounds by time from the tracked contact marker"></canvas>
+<div class="plot-key"><b class="bat">● Velocity change</b><b class="amber">◆ Error bound</b><span>Thick connector = change exceeds bound</span></div>
+<p id="motionSummary" class="chart-value" aria-live="polite"></p>
+<label id="eventField" hidden for="eventPick">Inspect fit <select id="eventPick"></select></label>
+<p class="minor" id="eventDetails"></p>
+<p class="minor" id="motionCoverage"></p>
+</section>
+</div>
 <section class="panel experiment" id="settings">
 <h2>Five settings, one delivery</h2>
 <p class="minor">The live settings use Arc ball measurements. The two trajectory checks also use Arc position samples near contact. The peak retry uses an Arc acceleration timestamp when the first fit fails.</p>
@@ -76,12 +113,27 @@ table{width:100%;border-collapse:collapse}th,td{padding:6px 4px;text-align:right
 </div>
 </section>
 <section class="panel experiment" id="evidence">
-<h2>How we checked the contact evidence</h2>
-<p class="minor">Historical footage and Arc replay. Pinhole projection and video outlines supported offline review. The five settings on this page take their inputs from Arc ball data.</p>
+<h2>Pinhole validation · delivery 12</h2>
+<p class="minor">The fitted pinhole camera maps each 3D Arc position to an image pixel. Compare that projection with the observed ball centre. Frames 210–213 were excluded from the camera fit.</p>
+<div class="experiment-grid">
+<div>
+<canvas class="plot" id="pinholePlot" role="img" aria-label="Observed ball centres and projected Arc positions in the selected phone image"></canvas>
+<div class="plot-key"><b class="bat">● Observed centre</b><b class="amber">◆ Pinhole projection</b><span>Line = pixel error at selected frame</span></div>
+</div>
+<div>
+<label for="cameraPick">Phone view</label> <select id="cameraPick"></select>
+<label class="range" for="cameraFrame"><span>Video frame</span><output id="frameValue">211</output><input id="cameraFrame" type="range" min="198" max="213" value="211"></label>
+<p id="pinholeReadout" class="chart-value" aria-live="polite"></p>
+<table id="pinholeSummary" aria-label="Pinhole reprojection root mean square error in pixels"><thead><tr><th scope="col">Frame group</th><th scope="col">RMS error</th></tr></thead><tbody id="pinholeRows"></tbody></table>
+<p class="minor">Both phones supported pad contact on review. This local camera fit lacked independent metric calibration and could not verify 3D contact order.</p>
+</div>
+</div>
+<details><summary>Show phone overlays and virtual-camera flight</summary>
 <div class="evidence-images">
 <figure><img loading="lazy" src="figures/delivery12_pinhole_flight.gif" alt="Projected flight of delivery 12 from release to deflection"><figcaption>Delivery 12 · Arc positions viewed through a virtual pinhole camera.</figcaption></figure>
 <figure><img loading="lazy" src="figures/delivery12_pinhole_contact.png" alt="Observed and projected ball path near the pad in both phone views"><figcaption>Both phones supported pad contact on 12. Projection errors near contact were 30 px and 59 px RMS. The two-camera reconstruction issued zero calls across 37 reviewed deliveries.</figcaption></figure>
 </div>
+</details>
 <details><summary>Blade and pad overlap on delivery 38</summary>
 <div class="evidence-images"><figure><img loading="lazy" src="figures/bat_pad_dual_38.jpg" alt="Two phone angles with ball candidates and blade and pad outlines"><figcaption>The side-on blade flag led the pad flag by one frame. The other angle left first contact unresolved.</figcaption></figure></div></details>
 </section>
@@ -163,6 +215,176 @@ function renderSettings(data=current){
         (p.peak_offset_ms==null?"":" ("+p.peak_offset_ms.toFixed(1)+" ms from marker)") : "";
 }
 const number = (v, digits, unit) => v == null ? "—" : v.toFixed(digits) + unit;
+const featureLabels = {
+    speed_mph:["Speed","mph"], bounce_to_tracked_contact_ms:["Bounce to contact","ms"],
+    pitched_x_m:["Bounce distance x","m"], pitched_z_m:["Bounce lateral z","m"],
+    contact_x_m:["Contact distance x","m"], contact_y_m:["Contact height y","m"],
+    contact_z_m:["Contact lateral z","m"]
+};
+const signed = (value, digits=2) => (value >= 0 ? "+" : "−") + Math.abs(value).toFixed(digits);
+function showArcExplanation(data) {
+    el("arcDelivery").textContent = "Delivery " + data.delivery;
+    const explanation = data.arc_explanation, target = el("arcEffects");
+    target.replaceChildren();
+    if (!explanation) {
+        el("arcSummary").textContent = "No classifier score for this delivery. " + el("reason").textContent;
+        return;
+    }
+    const effects = explanation.features.map(({name,value,effect}) => {
+        const [label,unit] = featureLabels[name] || [name,""];
+        return {label, input:number(value,2," "+unit), effect};
+    });
+    const extent = Math.max(1, ...effects.map(row => Math.abs(row.effect)));
+    for (const {label,input,effect} of effects) {
+        const row = document.createElement("div");
+        row.className = "effect";row.setAttribute("role","listitem");
+        const name = document.createElement("span"), value = document.createElement("small");
+        name.textContent = label;value.textContent = input;name.append(value);
+        const track = document.createElement("span"), bar = document.createElement("span");
+        track.className = "effect-track";track.setAttribute("aria-hidden","true");
+        bar.className = "effect-bar" + (effect < 0 ? " negative" : "");
+        const width = 50 * Math.abs(effect) / extent;
+        bar.style.width = width + "%";bar.style.left = (effect < 0 ? 50-width : 50) + "%";
+        track.append(bar);
+        const amount = document.createElement("strong");amount.textContent = signed(effect);
+        row.append(name,track,amount);target.append(row);
+    }
+    const total = explanation.intercept + effects.reduce((sum,row) => sum + row.effect,0);
+    const p = data.prediction;
+    el("arcSummary").textContent = "Start " + signed(explanation.intercept) + " → Total " + signed(total) +
+        " → Score " + number(p.bat_first_model_score,3,"") + " · " + types[p.contact_class][0] + " (uncalibrated)";
+}
+function openPlot(id) {
+    const canvas = el(id), {width:w,height:h} = canvas.getBoundingClientRect();
+    if (!w || !h) return null;
+    const ratio = window.devicePixelRatio || 1;
+    canvas.width = Math.round(w*ratio);canvas.height = Math.round(h*ratio);
+    const ctx = canvas.getContext("2d");ctx.scale(ratio,ratio);ctx.font = "12px Segoe UI";
+    return {ctx,w,h};
+}
+function plotLine(ctx, a, b, color, width=1) {
+    ctx.strokeStyle = color;ctx.lineWidth = width;ctx.beginPath();
+    ctx.moveTo(...a);ctx.lineTo(...b);ctx.stroke();
+}
+function plotMark(ctx, [x,y], color, radius, diamond=false) {
+    ctx.fillStyle = color;ctx.beginPath();
+    if (diamond) {
+        ctx.moveTo(x,y-radius);ctx.lineTo(x+radius,y);ctx.lineTo(x,y+radius);ctx.lineTo(x-radius,y);
+        ctx.closePath();
+    } else ctx.arc(x,y,radius,0,Math.PI*2);
+    ctx.fill();
+}
+function plotText(ctx, text, x, y, align="center") {
+    ctx.textAlign = align;ctx.fillStyle = "#afc2b7";ctx.fillText(text,x,y);
+}
+function showMovement(data) {
+    const d = data.dscm, events = d.events;
+    el("motionDelivery").textContent = "Delivery " + data.delivery + " · " + d.source;
+    const supported = events.filter(event => event.supported_above_position_error);
+    const order = d.order.classification;
+    const orderText = types[order]?.[0] || "Unknown";
+    const orderDetail = order !== "UNKNOWN" ? " · Camera and sensor agreement: " + (types[d.agreement]?.[0] || "unresolved") :
+        d.order.reason === "contact_intervals_overlap" ? " · Verified contact intervals overlap" :
+            " · Two separated, verified bat/pad contacts required";
+    el("motionSummary").textContent = d.samples + " unique samples · " + supported.length + " of " +
+        events.length + " changes above the bound · Contact order: " + orderText + orderDetail;
+    el("eventField").hidden = !events.length;
+    el("eventPick").replaceChildren(...events.map((event,i) => new Option(
+        signed(event.offset_ms,1) + " ms · " + (event.supported_above_position_error ? "above bound" : "below or at bound"),i)));
+    if (supported.length) el("eventPick").selectedIndex = events.indexOf(supported[0]);
+    drawMovement();
+}
+function drawMovement() {
+    const d = current?.dscm;
+    const plot = openPlot("movementPlot");
+    if (!plot) return;
+    const {ctx,w,h} = plot;
+    const events = d?.events || [];
+    if (!events.length) {
+        el("eventDetails").textContent = "";
+        plotText(ctx, !d ? "Waiting for a delivery" : d.samples < 8 ?
+            "Too few position samples for the fits" : "No usable pre/post fits in this window",w/2,h/2);
+        return;
+    }
+    const n = el("eventPick").selectedIndex, selected = events[n];
+    const limit = Math.max(1,...events.flatMap(e => [e.velocity_change_m_s,e.velocity_change_error_bound_m_s]));
+    const cap = Math.ceil(limit/4)*4, extent = 100, x = t => 43+(t+extent)/(2*extent)*(w-62);
+    const y = value => h-43-value/cap*(h-60);
+    for (const tick of [-100,-50,0,50,100]) {
+        plotLine(ctx,[x(tick),13],[x(tick),y(0)],tick===0?"#687d72":"#344a40");
+        plotText(ctx,tick,x(tick),h-25);
+    }
+    for (const tick of [0,cap/2,cap]) {
+        plotLine(ctx,[x(-extent),y(tick)],[x(extent),y(tick)],"#344a40");
+        plotText(ctx,tick,x(-extent)-7,y(tick)+4,"right");
+    }
+    plotText(ctx,"ms from tracked contact",w/2,h-7);
+    plotText(ctx,"m/s",8,13,"left");
+    for (const [i,event] of events.entries()){
+        const t = x(event.offset_ms), change = y(event.velocity_change_m_s);
+        const bound = y(event.velocity_change_error_bound_m_s), radius = i===n ? 6 : 4;
+        if (i===n) plotLine(ctx,[t,13],[t,y(0)],"#799287");
+        plotLine(ctx,[t,change],[t,bound],event.supported_above_position_error?"#a9d7ee":"#667a70",
+            event.supported_above_position_error?3:1);
+        plotMark(ctx,[t,change],"#a9d7ee",radius);
+        plotMark(ctx,[t,bound],"#f4ce84",radius,true);
+    }
+    const vector = v => "(" + v.map(n => n.toFixed(1)).join(", ") + ")";
+    if (selected) el("eventDetails").textContent = "Δv " + selected.velocity_change_m_s.toFixed(1) +
+        " m/s · Bound " + selected.velocity_change_error_bound_m_s.toFixed(1) +
+        " m/s from ±" + (d.position_error_m*100).toFixed(0) + " cm per axis · Time ±" +
+        selected.time_uncertainty_ms.toFixed(1) + " ms. Before " + vector(selected.pre_velocity_m_s) +
+        " → after " + vector(selected.post_velocity_m_s) + " m/s (x, y, z).";
+}
+const frameRoles = {train:"Used in fit",held_out:"Held-out approach",contact_excluded:"Excluded near contact"};
+const cameraNames = {iphone15:"iPhone 15 · side-on",iphone17:"iPhone 17"};
+function drawPinhole() {
+    const panel = info?.camera?.[Number(el("cameraPick").value)], plot = openPlot("pinholePlot");
+    if (!panel || !plot) return;
+    const {ctx,w,h} = plot;
+    const frame = panel.frames.find(row => row.frame === Number(el("cameraFrame").value));
+    el("frameValue").textContent = frame.frame;
+    el("pinholeReadout").textContent = number(frame.error_px,1," px error") + " · " + frameRoles[frame.role];
+    const summary = [["Used in fit",panel.fit_rms_px],["Held-out approach",panel.held_out_rms_px],
+        ["Excluded near contact",panel.contact_rms_px]];
+    el("pinholeRows").replaceChildren(...summary.map(([label,value])=>{
+        const row=document.createElement("tr"), name=document.createElement("th");
+        name.scope="row";name.textContent=label;row.append(name);
+        row.insertCell().textContent=number(value,1," px");
+        return row;
+    }));
+    const points = panel.frames.flatMap(row => [row.observed,row.projected]);
+    const horizontal = points.map(p => p[0]), vertical = points.map(p => p[1]);
+    const left = Math.min(...horizontal)-35, right = Math.max(...horizontal)+35;
+    const top = Math.min(...vertical)-35, bottom = Math.max(...vertical)+35;
+    const scale = Math.min((w-68)/(right-left),(h-68)/(bottom-top));
+    const project = ([u,v]) => [
+        (w+30)/2 + (u-(left+right)/2)*scale, (h-14)/2 + (v-(top+bottom)/2)*scale
+    ];
+    const [x0,y0] = project([left,top]), [x1,y1] = project([right,bottom]);
+    const uStep = (right-left)*scale > 400 ? 150 : 225;
+    for (let u=Math.ceil(left/uStep)*uStep;u<=right;u+=uStep) {
+        const [x] = project([u,top]);
+        plotLine(ctx,[x,y0],[x,y1],"#344a40");plotText(ctx,u,x,y1+17);
+    }
+    for (let v=Math.ceil(top/100)*100;v<=bottom;v+=100) {
+        const [,y] = project([left,v]);
+        plotLine(ctx,[x0,y],[x1,y],"#344a40");plotText(ctx,v,x0-7,y+4,"right");
+    }
+    plotText(ctx,"Image u (px)",(x0+x1)/2,h-7);
+    plotText(ctx,"v (px)",8,17,"left");
+    for (const [key,color] of [["observed","#a9d7ee"],["projected","#f4ce84"]]) {
+        panel.frames.forEach((row,i)=>{
+            const p = project(row[key]);
+            if(i) plotLine(ctx,project(panel.frames[i-1][key]),p,color);
+            plotMark(ctx,p,color,2.8,key==="projected");
+        });
+    }
+    const observed = project(frame.observed), projected = project(frame.projected);
+    plotLine(ctx,observed,projected,"#edf5ef",2);
+    plotMark(ctx,observed,"#a9d7ee",6);
+    plotMark(ctx,projected,"#f4ce84",6,true);
+}
 async function load(path) {
     const res = await fetch(path);
     const data = await res.json();
@@ -231,7 +453,7 @@ function show(data) {
         button.setAttribute("aria-current",String(i===index));
         button.setAttribute("aria-label","Delivery "+info.deliveries[i].label+(scored.has(i)?": "+types[scored.get(i)][0]:""));
     }
-    renderSettings(data);draw();
+    renderSettings(data);showArcExplanation(data);showMovement(data);draw();
 }
 function pause(){running=false;clearTimeout(timer);el("play").textContent="Play";}
 async function select(i) {
@@ -347,6 +569,13 @@ async function start(){
         el("high").textContent="Bat ≥ "+info.threshold.toFixed(2);
         for(const [i,example] of info.geometry_examples.entries())
             el("scenario").add(new Option(example.name,String(i)));
+        for (const [i,camera] of info.camera.entries())
+            el("cameraPick").add(new Option(cameraNames[camera.camera] || camera.camera,i));
+        const development = info.dscm_development;
+        el("motionCoverage").textContent = "Historical development screen · " +
+            development.screen_status_counts.CANDIDATES_FOUND + " of " + development.deliveries_screened +
+            " deliveries had supported movement changes. The screen had no verified contact geometry.";
+        drawPinhole();
         compareThreshold();drawGeometry();renderSettings();renderDelivery57();addDeliveries();
         if(info.deliveries.length)await select(info.live?info.deliveries.length-1:0);
         else el("error").textContent="Waiting for the first live Arc delivery.";
@@ -365,8 +594,13 @@ el("split").addEventListener("change",()=>{compareThreshold();renderSettings();}
 el("thresholdSlider").addEventListener("input",compareThreshold);
 el("scenario").addEventListener("change",()=>{el("geometryTime").value="0";drawGeometry();});
 el("geometryTime").addEventListener("input",drawGeometry);
+el("eventPick").addEventListener("change",drawMovement);
+el("cameraPick").addEventListener("change",drawPinhole);
+el("cameraFrame").addEventListener("input",drawPinhole);
 new ResizeObserver(draw).observe(el("track"));
 new ResizeObserver(drawGeometry).observe(el("geometry"));
+new ResizeObserver(drawMovement).observe(el("movementPlot"));
+new ResizeObserver(drawPinhole).observe(el("pinholePlot"));
 start();
 </script>
 </body>

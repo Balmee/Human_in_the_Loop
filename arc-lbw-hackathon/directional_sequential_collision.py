@@ -19,6 +19,7 @@ from video_validation import read_csv
 
 VERSION = "arc-dscm-candidate-v1"
 POSITION_ERROR_M = 0.05
+CONTACT_WINDOW_MS = 100.0
 
 
 def _fit_velocity(points):
@@ -41,7 +42,7 @@ def _sample_time_uncertainty(times, split):
     return (left + right) / 2.0, (right - left) / 2.0
 
 
-def detect_candidate_events(samples, *, window_ms=100.0, fit_ms=75.0,
+def detect_candidate_events(samples, *, window_ms=CONTACT_WINDOW_MS, fit_ms=75.0,
                             min_points=4, merge_ms=25.0):
     """Find local velocity discontinuities whose lower bound exceeds zero.
 
@@ -155,6 +156,19 @@ def viewing_ray(pixel_uv, intrinsics):
             (v - intrinsics["cy"]) / intrinsics["fy"], 1.0]
 
 
+def sqlite_contact_samples(db, delivery, contact_index):
+    anchor = db.execute("SELECT tag,t_ms FROM samples WHERE delivery=? AND idx=?",
+                        (delivery, contact_index)).fetchall()
+    if len(anchor) != 1:
+        return None, []
+    tag, time = anchor[0]
+    rows = db.execute("""SELECT t_ms,x,y,z FROM samples
+        WHERE delivery=? AND tag=? AND t_ms BETWEEN ? AND ? AND is_valid_location=1
+          AND x IS NOT NULL AND y IS NOT NULL AND z IS NOT NULL ORDER BY t_ms,idx""",
+        (delivery, tag, time - CONTACT_WINDOW_MS, time + CONTACT_WINDOW_MS))
+    return time, [{"t_ms": t, "xyz_m": [x, y, z]} for t, x, y, z in rows]
+
+
 def _load_sqlite_screen():
     config = json.loads((ROOT / "config.json").read_text(encoding="utf-8"))
     database = (ROOT / config["database"]).resolve()
@@ -167,23 +181,12 @@ def _load_sqlite_screen():
         for delivery in db.execute("SELECT * FROM deliveries ORDER BY delivery"):
             key = str(delivery["delivery"])
             review = labels.get(key, {})
-            contact_index = delivery["contact_index"]
-            anchor = db.execute("SELECT tag,t_ms FROM samples WHERE delivery=? AND idx=?",
-                                (delivery["delivery"], contact_index)).fetchall()
-            anchor = anchor[0] if len(anchor) == 1 else None
-            samples = []
-            if anchor:
-                for s in db.execute("""SELECT t_ms,x,y,z,is_valid_location FROM samples
-                    WHERE delivery=? AND tag=? AND t_ms BETWEEN ? AND ? ORDER BY t_ms,idx""",
-                    (delivery["delivery"], anchor["tag"], anchor["t_ms"] - 100,
-                     anchor["t_ms"] + 100)):
-                    if s["is_valid_location"] == 1 and None not in (s["x"], s["y"], s["z"]):
-                        samples.append({"t_ms": s["t_ms"], "xyz_m": [s["x"], s["y"], s["z"]]})
+            anchor, samples = sqlite_contact_samples(db, delivery["delivery"], delivery["contact_index"])
             screen = detect_candidate_events(samples)
             rows.append({"delivery": key, "delivery_id": delivery["delivery_id"],
                          "reviewer_first_contact": review.get("reviewer_first_contact", ""),
                          "reviewer_disagreement": review.get("reviewer_disagreement", ""),
-                         "anchor_tag_available": bool(anchor), "sample_count": len(samples),
+                         "anchor_tag_available": anchor is not None, "sample_count": len(samples),
                          "screen_status": screen["status"],
                          "candidate_count": len(screen["candidate_events"]),
                          "supported_candidate_count": sum(e["supported_above_position_error"]

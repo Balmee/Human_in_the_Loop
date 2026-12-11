@@ -41,6 +41,11 @@ def contact_features(record):
     return [speed, contact - bounce, *pitch, *point]
 
 
+def logit_contributions(features, model):
+    return [(value - mean) / scale * weight for value, mean, scale, weight in
+            zip(features, model["mean"], model["scale"], model["weights"], strict=True)]
+
+
 def evaluate(delivery, model=None):
     """Accept one normalized Arc delivery, with optional tracked markers and projection."""
     identifier = delivery.get("delivery_id")
@@ -91,10 +96,7 @@ def evaluate(delivery, model=None):
         if features is None:
             flags.append("required_model_features_missing_or_invalid")
         else:
-            logit = model["intercept"] + sum(
-                (value - mean) / scale * weight
-                for value, mean, scale, weight in zip(
-                    features, model["mean"], model["scale"], model["weights"], strict=True))
+            logit = model["intercept"] + sum(logit_contributions(features, model))
             score = 1 / (1 + math.exp(-max(-700, min(700, logit))))
             threshold = model["score_threshold"]
             if score >= threshold:
