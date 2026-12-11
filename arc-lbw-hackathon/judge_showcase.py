@@ -10,9 +10,6 @@ import sqlite3
 from threading import Lock
 from urllib.parse import urlsplit
 
-import numpy as np
-
-from arc_ball_camera_probe import virtual_uv
 from audit import ROOT
 from contact_capture import capture_manifest
 from contact_study import metrics, predict
@@ -99,14 +96,12 @@ def dashboard_row(record, general, special, positions):
     release, bounce, contact = (record.get(f"{name}_t_ms") for name in ("release", "bounce", "contact"))
     base = next((t for t in (release, bounce, contact) if t is not None), None)
     extent = contact if contact is not None else bounce
+    start = base - CONTACT_WINDOW_MS if base is not None and release is None and bounce is None else base
     if base is not None:
-        positions = [s for s in positions if s["t_ms"] >= base and (extent is None or s["t_ms"] <= extent + 180)]
+        positions = [s for s in positions if s["t_ms"] >= start and (extent is None or s["t_ms"] <= extent + 180)]
     step = max(1, (len(positions) + 219) // 220)
-    positions = positions[::step] if base is not None else []
-    flight = [[s["t_ms"] - base, *s["xyz_m"]] for s in positions]
-    pixels = virtual_uv(np.asarray([p[1:] for p in flight])).tolist() if flight else []
-    virtual_camera = [[p[0], u, v] for p, (u, v) in zip(flight, pixels, strict=True)
-                      if math.isfinite(u) and math.isfinite(v) and 0 <= u <= 960 and 0 <= v <= 360]
+    flight = [[s["t_ms"] - base, *s["xyz_m"]] for i, s in enumerate(positions) if base is not None and
+              (i % step == 0 or (contact is not None and abs(s["t_ms"] - contact) <= CONTACT_WINDOW_MS))]
     review_radius = 50
     clip_level = acceleration_config()["clip_level"]
     waveform = [[s["t_ms"] - contact, math.hypot(*s["axes"]), max(map(abs, s["axes"])) >= clip_level]
@@ -116,7 +111,7 @@ def dashboard_row(record, general, special, positions):
     return dict(id=record["delivery_id"], number=record.get("delivery_number"),
                 speed=record.get("speed_mph"), release=release, bounce=bounce, contact=contact,
                 stump_projection=record.get("would_hit_stumps"),
-                flight=flight, pinhole=virtual_camera, waveform=waveform,
+                flight=flight, waveform=waveform,
                 flight_start=base, generalised=general, specialised=special)
 
 
@@ -133,12 +128,9 @@ def archived_scores(rows):
 
 def payload_for(rows, historical, live=False):
     delivery12 = next((row["id"] for row in rows if row["number"] == 12), None) if historical else None
-    ground = [[[x, 0, -4], [x, 0, 2]] for x in range(0, 22, 2)]
-    ground.extend([[[0, 0, z], [20, 0, z]] for z in range(-4, 3)])
-    camera_grid = virtual_uv(np.asarray(ground).reshape(-1, 3)).reshape(-1, 2, 2).tolist()
     return dict(rows=rows, historical=historical, live=live,
                 scores=archived_scores(rows) if historical else None,
-                camera_grid=camera_grid, camera_fits={delivery12: camera_example()} if delivery12 else {})
+                camera_fits={delivery12: camera_example()} if delivery12 else {})
 
 
 def export_page(payload, output):

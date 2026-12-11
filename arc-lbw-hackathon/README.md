@@ -87,6 +87,11 @@ The specialised acceleration graph shows raw magnitude, near-rail samples and
 first-rise intervals. Select a timeline rise to highlight it on the waveform
 and move the virtual camera to that point in the flight. The pinhole panel
 uses the selected delivery's measured Arc positions in a virtual camera.
+On delivery 46, choose **Bowler’s end** to look down the pitch and zoom in
+on the two candidate rises. The numbered markers use the nearest measured
+positions within 15 ms. The readout compares their lateral `z` coordinates
+when each rise maps to a distinct sample. Drag **Angle** to rotate the view
+or choose **Side-on** to return to the full flight.
 Delivery 12 also has selectable iPhone 15 and iPhone 17 local fits, with
 measured-versus-projected pixel positions and held-out error. The virtual view
 and local phone fits provide no verified surface labels.

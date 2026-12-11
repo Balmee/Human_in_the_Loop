@@ -42,6 +42,9 @@
     background:var(--swatch); margin-right:6px; }
   .camera-controls { display:flex; flex-wrap:wrap; gap:7px 14px; align-items:center; }
   .camera-controls label { display:flex; gap:6px; align-items:center; }
+  #camera-angle { width:105px; }
+  #camera-tools { margin-top:8px; }
+  #camera-delta { margin-top:5px; }
   #camera-view { padding:3px 7px; font-size:.85rem; }
   #feed-error { color:#8c3816; padding:5px 0 10px; }
   #case-note { color:#315648; background:#e8efe1; padding:6px 9px; border-radius:6px; margin-top:8px; font-size:.87rem; }
@@ -108,10 +111,17 @@
     <article class="card">
       <div class="card-head"><h2>Pinhole camera</h2><label class="foot" for="camera-view">View <select id="camera-view"></select></label></div>
       <canvas id="pinhole" role="img" aria-label="Selected delivery projected into the pinhole camera image plane"></canvas>
+      <div class="camera-controls" id="camera-tools">
+        <label class="foot"><span>Angle</span><input id="camera-angle" type="range" min="-180" max="180" value="90"><output id="camera-angle-label">90°</output></label>
+        <button id="camera-end" type="button">Bowler’s end</button>
+        <button id="camera-side" type="button">Side-on</button>
+        <label id="camera-close-option" class="foot"><input id="camera-close" type="checkbox"> Contact close-up</label>
+      </div>
       <div class="camera-controls">
         <label class="foot" id="camera-scrub"><span>Flight time</span><input id="camera-time" type="range" min="0" max="0"><output id="camera-time-label"></output></label>
         <span class="foot" id="camera-note"></span>
       </div>
+      <p class="foot" id="camera-delta" hidden></p>
     </article>
   </section>
   <section class="card" id="evaluation" hidden>
@@ -205,11 +215,34 @@ function fitPinhole(ctx,width,height,fit) {
   text(ctx,"Observed ball centres",12,17); dot(ctx,132,13,3,colours.motion);
   text(ctx,"Projected",width-87,17); dot(ctx,width-17,13,3,colours.clip);
 }
+function virtualProjector(angle) {
+  const yaw=angle*Math.PI/180, c=Math.cos(yaw), s=Math.sin(yaw);
+  const distance=Math.hypot(20,7), horizontal=20/distance, vertical=7/distance;
+  return ([x,y,z])=>{
+    // Arc x runs along the pitch and z across it. Zero degrees looks down the pitch.
+    const along=c*(x-10)+s*z, depth=distance-horizontal*along-vertical*(y-1);
+    if(depth<=0) return null;
+    return [480+800*(s*(x-10)-c*z)/depth,180+800*(vertical*along-horizontal*(y-1))/depth];
+  };
+}
+function nearestPosition(points,target) {
+  if(!points.length) return -1;
+  return points.reduce((best,p,i)=>Math.abs(p[0]-target)<Math.abs(points[best][0]-target)?i:best,0);
+}
+function riseMarkers(row) {
+  const events=row.specialised.acceleration.clipping_aware_candidates||[];
+  return events.flatMap((event,i)=>{
+    if(event.review_flags.some(flag=>flag==="consistent_with_pitch_bounce"||flag==="consistent_with_later_turf_bounce")) return [];
+    const target=event.rise_interval_ms[1]-row.flight_start, sample=nearestPosition(row.flight,target);
+    return sample>=0 && Math.abs(row.flight[sample][0]-target)<=15 ? [{number:i+1,sample,target}] : [];
+  });
+}
 function pinholePlot(row) {
   const {ctx,width,height}=context("pinhole");
   const fits=dataset.camera_fits?.[row.id]||[], mode=$("camera-view").value;
-  const fit=fits.find(f=>f.camera===mode), points=row.pinhole||[];
-  $("camera-scrub").hidden=Boolean(fit)||!points.length;
+  const fit=fits.find(f=>f.camera===mode), points=row.flight;
+  $("camera-tools").hidden=$("camera-scrub").hidden=Boolean(fit)||!points.length;
+  $("camera-delta").hidden=true;
   if(fit) {
     fitPinhole(ctx,width,height,fit);
     $("camera-note").textContent=`Held-out approach RMSE ${display(fit.held_out_rms_px)} px · Local fit, metric calibration unverified`;
@@ -217,29 +250,67 @@ function pinholePlot(row) {
   }
   $("camera-note").textContent=points.length?"Virtual camera · projected Arc positions": "Camera projection unavailable · no visible Arc positions";
   if(!points.length) { text(ctx,"No camera projection for this delivery",width/2,height/2,"center"); return; }
-  const scale=Math.min(width/960,height/360), w=960*scale, h=360*scale;
-  const x=u=>(width-w)/2+u*scale, y=v=>(height-h)/2+v*scale;
+  const angle=Number($("camera-angle").value);
+  $("camera-angle-label").textContent=`${angle}°`;
+  $("camera-angle").setAttribute("aria-valuetext",`${angle} degrees from the bowler’s end`);
+  $("camera-end").setAttribute("aria-pressed",String(angle===0));
+  $("camera-side").setAttribute("aria-pressed",String(Math.abs(angle)===90));
+  const project=virtualProjector(angle), pixels=points.map(p=>project(p.slice(1)));
+  const rises=riseMarkers(row).filter(r=>pixels[r.sample]);
+  const closeup=$("camera-close").checked && row.contact!==null;
+  const markerOffset=row.contact-row.flight_start;
+  const range=closeup ? [markerOffset-55,markerOffset+55] : [-Infinity,Infinity];
+  const inWindow=(t)=>t>=range[0]&&t<=range[1];
+  $("camera-close-option").hidden=row.contact===null;
+  const near=pixels.filter((p,i)=>p&&inWindow(points[i][0]));
+  let uMin=0,vMin=0,spanU=960,spanV=360;
+  if(closeup && near.length) {
+    const u=near.map(p=>p[0]), v=near.map(p=>p[1]);
+    const uLeft=Math.min(...u),uRight=Math.max(...u),vTop=Math.min(...v),vBottom=Math.max(...v);
+    spanU=Math.max(34,(uRight-uLeft)*1.5); spanV=Math.max(22,(vBottom-vTop)*1.65);
+    uMin=(uLeft+uRight-spanU)/2; vMin=(vTop+vBottom-spanV)/2;
+  }
+  const scale=Math.min(width/spanU,height/spanV), w=spanU*scale, h=spanV*scale;
+  const x=u=>(width-w)/2+(u-uMin)*scale, y=v=>(height-h)/2+(v-vMin)*scale;
   ctx.fillStyle="#132f29"; ctx.fillRect(0,0,width,height);
-  ctx.save(); ctx.beginPath(); ctx.rect(x(0),y(0),w,h); ctx.clip();
-  for(const [[a,b],[c,d]] of dataset.camera_grid||[]) line(ctx,x(a),y(b),x(c),y(d),"#3a5749");
+  ctx.save(); ctx.beginPath(); ctx.rect(x(uMin),y(vMin),w,h); ctx.clip();
+  const grid=[];
+  for(let i=0;i<=20;i+=2) grid.push([[i,0,-4],[i,0,2]]);
+  for(let i=-4;i<=2;i++) grid.push([[0,0,i],[20,0,i]]);
+  for(const segment of grid) {
+    const [a,b]=segment.map(project);
+    if(a&&b) line(ctx,x(a[0]),y(a[1]),x(b[0]),y(b[1]),"#3a5749");
+  }
   const index=Math.min(points.length-1,Number($("camera-time").value));
   for(let i=1;i<=index;i++) {
-    const a=points[i-1], b=points[i];
-    if (b[0]-a[0]<=35) line(ctx,x(a[1]),y(a[2]),x(b[1]),y(b[2]),"#a8db83",2);
+    const a=pixels[i-1], b=pixels[i], t=points[i][0], preceding=points[i-1][0];
+    if(a&&b&&t-preceding<=35&&inWindow(t)&&inWindow(preceding)) line(ctx,x(a[0]),y(a[1]),x(b[0]),y(b[1]),"#a8db83",2);
   }
-  for (const [time,colour,label] of [[row.bounce,"#a8db83","Bounce"],[row.contact,"#ffc387","Arc contact"]]) {
-    if(time==null) continue;
-    const target=time-row.flight_start;
-    const best=points.slice(0,index+1).reduce((a,b)=>Math.abs(b[0]-target)<Math.abs(a[0]-target)?b:a);
-    if (Math.abs(best[0]-target)<=20) {
-      ctx.fillStyle=colour;ctx.textAlign="left";ctx.fillText(label,x(best[1])+7,y(best[2])-8);
-      dot(ctx,x(best[1]),y(best[2]),4,colour);
+  if(!closeup) {
+    for(const [time,colour,label] of [[row.bounce,"#a8db83","Bounce"],[row.contact,"#ffc387","Arc contact"]]) {
+      if(time===null) continue;
+      const target=time-row.flight_start, best=nearestPosition(points,target), pixel=pixels[best];
+      if(pixel&&best<=index&&Math.abs(points[best][0]-target)<=20) {
+        ctx.fillStyle=colour;ctx.textAlign="left";ctx.fillText(label,x(pixel[0])+7,y(pixel[1])-8);
+        dot(ctx,x(pixel[0]),y(pixel[1]),4,colour);
+      }
     }
   }
-  const [t,u,v]=points[index];
-  dot(ctx,x(u),y(v),5,"#fff7e1");
+  if(pixels[index]&&inWindow(points[index][0])) dot(ctx,x(pixels[index][0]),y(pixels[index][1]),5,"#fff7e1");
+  for(const rise of rises) {
+    const [u,v]=pixels[rise.sample], active=rise.number===selectedEvent+1;
+    const px=x(u), py=y(v), labelX=px+(rise.number%2? -15:15), labelY=py-13;
+    dot(ctx,px,py,active?5:3,"#ffcf94");
+    line(ctx,px,py,labelX,labelY,"#ffcf94");
+    dot(ctx,labelX,labelY,8,"#ffcf94"); text(ctx,String(rise.number),labelX,labelY+4,"center");
+  }
   ctx.restore();
-  $("camera-time-label").textContent=`${Math.round(t)} ms`;
+  $("camera-time-label").textContent=`${Math.round(points[index][0])} ms`;
+  if(rises.length===2 && rises[0].sample!==rises[1].sample) {
+    const [first,second]=rises.map(r=>points[r.sample][3]), delta=second-first;
+    $("camera-delta").hidden=false;
+    $("camera-delta").textContent=`Rise ${rises[0].number} → ${rises[1].number} · lateral z ${display(first,2)} → ${display(second,2)} m (Δ ${delta>=0?"+":""}${display(delta,2)} m). Nearest Arc position samples within 15 ms.`;
+  }
 }
 function flightPlot(row) {
   const {ctx,width,height} = context("flight");
@@ -303,9 +374,9 @@ function showEvents(row) {
     button.type="button"; button.setAttribute("aria-pressed", String(index===selectedEvent));
     button.onclick=()=>{
       selectedEvent=index;showEvents(row);timeline(row);waveformPlot(row);
-      if (row.pinhole?.length && $("camera-view").value==="virtual") {
+      if (row.flight.length && $("camera-view").value==="virtual") {
         const target=event.rise_interval_ms[1]-row.flight_start;
-        const nearest=row.pinhole.reduce((best,p,i)=>Math.abs(p[0]-target)<Math.abs(row.pinhole[best][0]-target)?i:best,0);
+        const nearest=nearestPosition(row.flight,target);
         $("camera-time").value=nearest; pinholePlot(row);
       }
       $("events").children[index].focus();
@@ -364,7 +435,7 @@ function update() {
   for(const fit of dataset.camera_fits?.[row.id]||[]) {
     const option=el("option",`${fit.camera} · local fit`); option.value=fit.camera; $("camera-view").append(option);
   }
-  $("camera-time").max=String(Math.max(0,(row.pinhole?.length||0)-1)); $("camera-time").value=$("camera-time").max;
+  $("camera-time").max=String(Math.max(0,row.flight.length-1)); $("camera-time").value=$("camera-time").max;
   draw(row);
 }
 function draw(row) { showEvents(row); flightPlot(row); timeline(row); waveformPlot(row); pinholePlot(row); }
@@ -414,9 +485,19 @@ $("delivery").onchange=e=>select(Number(e.target.value),true);
 $("prev").onclick=()=>select(selected-1,true);
 $("next").onclick=()=>select(selected+1,true);
 $("follow").onchange=()=>{if($("follow").checked) select(dataset.rows.length-1);};
-for (const [id,event] of [["camera-view","change"],["camera-time","input"]]) {
+for (const [id,event] of [["camera-view","change"],["camera-time","input"],["camera-angle","input"],["camera-close","change"]]) {
   $(id).addEventListener(event,()=>pinholePlot(dataset.rows[selected]));
 }
+$("camera-end").onclick=()=>{
+  const row=dataset.rows[selected];
+  $("camera-angle").value="0";
+  $("camera-close").checked=riseMarkers(row).length>=2;
+  pinholePlot(row);
+};
+$("camera-side").onclick=()=>{
+  $("camera-angle").value="90"; $("camera-close").checked=false;
+  pinholePlot(dataset.rows[selected]);
+};
 window.addEventListener("resize",()=>{if(dataset.rows[selected])draw(dataset.rows[selected]);});
 
 let previousResponse="";
