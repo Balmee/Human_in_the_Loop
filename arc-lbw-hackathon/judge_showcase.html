@@ -4,67 +4,95 @@
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <title>Arc | The contact window</title>
 <style>
-  :root { color-scheme:light; --ink:#152b29; --muted:#4b605a; --paper:#f4f3ed; --card:#fffefa;
-    --line:#d9ded5; --green:#195d46; --lime:#d7ea9a; --amber:#9c4e17; --quiet:#70837b;
-    font: 15px/1.5 "Segoe UI",system-ui,sans-serif; }
-  * { box-sizing:border-box; } body { margin:0; background:var(--paper); color:var(--ink); }
-  button,select { font:inherit; } button { cursor:pointer; }
-  button:focus-visible,select:focus-visible { outline:3px solid #b87b2d; outline-offset:2px; }
-  main { max-width:1320px; margin:auto; padding:26px clamp(16px,4vw,54px) 45px; }
-  header { background:#132f29; color:#f8f9ea; border-radius:18px; padding:25px clamp(19px,4vw,38px) 26px; }
-  .top { display:flex; justify-content:space-between; align-items:center; gap:14px; }
-  .brand { font-weight:760; letter-spacing:.09em; } .brand b { color:var(--lime); }
-  .source { color:#e8f1ca; border:1px solid #597466; border-radius:30px; padding:4px 11px; font-size:.84rem; }
-  h1,h2,p { margin:0; } h1 { font-size:clamp(2.15rem,6vw,4rem); line-height:1.06; letter-spacing:-.057em; margin:15px 0 5px; }
-  header p { color:#cddccd; max-width:48rem; } h2 { font-size:1.18rem; letter-spacing:-.025em; }
-  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:9px; margin:17px 0 12px; }
-  .controls label { font-weight:700; } .controls select { min-width:180px; max-width:100%; }
-  button,select { color:var(--ink); background:var(--card); border:1px solid #a8b8ad; border-radius:8px; padding:6px 10px; }
-  button:hover,button[aria-pressed=true] { background:#e7efdc; border-color:#59836f; }
-  #cases { display:flex; flex-wrap:wrap; gap:6px; } #summary { margin-left:auto; color:var(--muted); }
-  .deck,.plots { display:grid; grid-template-columns:1fr 1fr; gap:12px; margin-bottom:12px; }
-  .plots { grid-template-columns:.8fr 1.2fr; }
-  .card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:15px 17px; min-width:0; }
-  .desc,.foot { color:var(--muted); font-size:.9rem; } .desc { margin-top:3px; }
-  .card-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:5px 12px; }
-  .call { border-radius:26px; padding:3px 10px; background:#f3e7cb; color:#63370c; font-weight:700; font-size:.87rem; }
-  .call.resolved { background:#e0efce; color:#244f31; }
-  .score { margin-top:10px; } .band { height:10px; position:relative; border-radius:20px;
-    background:linear-gradient(90deg,#bcd5c4 0% 35%,#e9e6d9 35% 65%,#c8de91 65% 100%); }
-  #score-pin { position:absolute; width:4px; height:16px; background:#153127; top:-3px; border-radius:3px; transform:translateX(-50%); }
-  .key { display:flex; justify-content:space-between; gap:6px; color:var(--muted); font-size:.79rem; margin-top:4px; }
-  #special-metrics { display:flex; flex-wrap:wrap; gap:6px 14px; margin-top:10px; color:var(--muted); }
-  .card canvas { width:100%; display:block; margin:6px 0 3px; }
-  #flight { height:181px; } #timing { height:157px; }
-  #waveform { height:181px; } #pinhole { height:233px; }
-  .legend { display:flex; flex-wrap:wrap; gap:4px 15px; color:var(--muted); font-size:.84rem; }
-  .legend span::before { content:""; display:inline-block; width:8px; height:8px; border-radius:50%;
-    background:var(--swatch); margin-right:6px; }
-  .camera-controls { display:flex; flex-wrap:wrap; gap:7px 14px; align-items:center; }
-  .camera-controls label { display:flex; gap:6px; align-items:center; }
-  #camera-angle { width:105px; }
-  #camera-tools { margin-top:8px; }
-  #camera-delta { margin-top:5px; }
-  #camera-view { padding:3px 7px; font-size:.85rem; }
-  #feed-error { color:#8c3816; padding:5px 0 10px; }
-  #case-note { color:#315648; background:#e8efe1; padding:6px 9px; border-radius:6px; margin-top:8px; font-size:.87rem; }
-  .events { display:flex; gap:5px; flex-wrap:wrap; margin:6px 0; }
-  .events button { font-size:.81rem; padding:3px 7px; } .events button[aria-pressed=true] { font-weight:700; }
+  :root { color-scheme:dark; --page:#0a090d; --surface:#141219; --raised:#1c1825; --line:#2c2538;
+    --text:#f4f0fa; --muted:#b1a9be; --violet:#bf96ff; --lilac:#e4d4ff; --mint:#93e9bd; --amber:#ffd495;
+    --mono:ui-monospace,"Cascadia Mono",Consolas,monospace; font: 15px/1.5 Inter,"Segoe UI",system-ui,sans-serif; }
+  * { box-sizing:border-box; }
+  body { margin:0; color:var(--text); background:radial-gradient(ellipse at 82% 6%,#1a102a 0,transparent 29rem),var(--page); }
+  a { color:inherit; } button,select,input { font:inherit; } button,select { max-width:100%; }
+  button { cursor:pointer; } button:disabled { opacity:.4; cursor:default; }
+  button:focus-visible,select:focus-visible,input:focus-visible,a:focus-visible { outline:2px solid var(--violet); outline-offset:3px; }
+  h1,h2,h3,p { margin:0; } h1,h2,h3 { line-height:1.1; }
+  h1 { font-size:clamp(2.55rem,5vw,4.45rem); font-weight:740; letter-spacing:-.067em; }
+  h1 span { color:var(--lilac); } h2 { font-size:1.22rem; letter-spacing:-.03em; } h3 { font-size:.97rem; letter-spacing:-.012em; }
+  main { max-width:1510px; margin:auto; padding:0 clamp(16px,4.2vw,68px) 48px; }
+  .top { display:flex; align-items:center; justify-content:space-between; gap:12px; min-height:64px; border-bottom:1px solid var(--line); }
+  .brand { display:flex; align-items:center; gap:9px; font-weight:690; letter-spacing:-.015em; white-space:nowrap; }
+  .brand small { color:#aaa0b7; font: .76rem var(--mono); padding-left:9px; border-left:1px solid #41364f; }
+  .brand-mark { width:22px; height:22px; flex:none; border:1px solid var(--violet); border-radius:50%; position:relative; }
+  .brand-mark::before { content:""; position:absolute; inset:5px -4px; transform:rotate(-40deg); border:1px solid var(--violet); border-radius:50%; }
+  .source { display:flex; gap:8px; align-items:center; color:var(--lilac); border:1px solid #3b2d50;
+    border-radius:30px; padding:5px 10px; font:.73rem var(--mono); white-space:nowrap; }
+  .source::before { content:""; width:6px; height:6px; border-radius:50%; background:var(--violet); box-shadow:0 0 9px #c498ff99; }
+  .intro { display:flex; align-items:end; justify-content:space-between; flex-wrap:wrap; gap:4px 24px; margin:24px 0 18px; }
+  .intro p { color:var(--muted); padding-bottom:5px; }
+  .controls { display:flex; flex-wrap:wrap; align-items:center; gap:7px; margin:0 0 14px; }
+  .controls label { font-weight:650; margin-right:2px; }
+  .controls select { min-width:132px; max-width:min(100%,280px); } #prev,#next { min-width:37px; }
+  button,select { color:var(--text); background:var(--raised); border:1px solid #3b304b; border-radius:8px; padding:6px 10px; }
+  button:hover,button[aria-pressed=true] { color:#f5ebff; background:#322047; border-color:#9365d0; }
+  input[type=range],input[type=checkbox] { accent-color:var(--violet); }
+  #cases { display:flex; flex-wrap:wrap; gap:6px; margin-left:7px; }
+  #cases button { background:transparent; font-size:.84rem; } #cases button[aria-pressed=true] { background:#322047; }
+  #summary { margin-left:auto; color:var(--muted); font:.81rem var(--mono); }
+  .stage,.plots { display:grid; gap:14px; margin-bottom:14px; }
+  .stage { grid-template-columns:minmax(0,2.58fr) minmax(245px,1fr); align-items:start; }
+  .plots { grid-template-columns:1fr 1fr; }
+  .card { min-width:0; background:var(--surface); border:1px solid var(--line); border-radius:14px; padding:16px; }
+  .card-head { display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:6px 12px; }
+  .desc,.foot { color:var(--muted); font-size:.87rem; } .desc { margin-top:5px; }
+  .camera-card { padding:0; overflow:hidden; border-color:#43345a; box-shadow:0 12px 56px #08070c80; }
+  .camera-head { padding:13px 16px; background:#191522; }
+  .camera-head h2 { font-size:1.15rem; } .camera-head label { display:flex; align-items:center; gap:8px; }
+  #camera-view { padding:4px 7px; font-size:.81rem; }
+  .camera-footer { padding:11px 15px 13px; background:#16131c; }
+  .camera-controls { display:flex; align-items:center; flex-wrap:wrap; gap:7px 13px; }
+  .camera-controls label { display:flex; gap:7px; align-items:center; }
+  #camera-tools { padding-bottom:9px; } #camera-tools button { padding:4px 8px; font-size:.81rem; }
+  #camera-angle { width:clamp(82px,9vw,138px); }
+  #camera-angle-label,#camera-time-label { min-width:3.3em; font-family:var(--mono); font-size:.77rem; font-variant-numeric:tabular-nums; }
+  #camera-scrub { flex:1; min-width:175px; } #camera-time { flex:1; min-width:56px; }
+  #camera-note { font-size:.81rem; } #camera-delta { color:var(--lilac); margin-top:6px; }
+  #play-camera { color:#171020; background:var(--violet); border-color:var(--violet); font-weight:700; min-width:68px; }
+  #play-camera:hover { background:var(--lilac); }
+  .card canvas { width:100%; display:block; margin:7px 0 3px; }
+  #pinhole { height:clamp(320px,34vw,490px); margin:0; }
+  #flight { height:175px; } #timing { height:160px; } #waveform { height:185px; }
+  .review h2 { margin-bottom:12px; }
+  #case-note { color:#dfd2f1; border-left:2px solid #b385f6; padding:3px 0 3px 10px; margin:9px 0 0; font-size:.85rem; }
+  .events { display:flex; gap:6px; flex-wrap:wrap; margin:6px 0 8px; }
+  .events button { border-radius:6px; font:.78rem var(--mono); padding:6px 8px; }
+  #event-description { min-height:2.5em; } .model-results { display:grid; gap:11px; margin-top:12px; }
+  .model-result { padding-top:11px; border-top:1px solid var(--line); }
+  .model-result .card-head { gap:5px 6px; } .model-result .foot { font-size:.81rem; }
+  .call { border:1px solid #624b34; border-radius:22px; padding:3px 7px; background:#2e241a; color:var(--amber); font-weight:650; font-size:.69rem; }
+  .call.resolved { border-color:#365d49; background:#1f382a; color:var(--mint); }
+  .score { margin-top:9px; } .band { height:5px; position:relative; border-radius:10px;
+    background:linear-gradient(90deg,#3c594e 0% 35%,#514265 35% 65%,#7856a3 65% 100%); }
+  #score-pin { position:absolute; width:3px; height:11px; background:#fff; top:-3px; border-radius:3px; transform:translateX(-50%); }
+  .key { display:flex; justify-content:space-between; gap:6px; color:var(--muted); font-size:.68rem; margin-top:4px; }
+  #special-metrics { margin-top:6px; font-size:.82rem; color:var(--lilac); }
+  .legend { display:flex; flex-wrap:wrap; gap:4px 12px; color:var(--muted); font-size:.8rem; }
+  .legend span::before { content:""; display:inline-block; width:7px; height:7px; border-radius:50%; background:var(--swatch); margin-right:5px; }
+  .inspection { display:grid; grid-template-columns:1fr 1.38fr; gap:14px; }
   table { border-collapse:collapse; width:100%; margin:8px 0; text-align:left; font-variant-numeric:tabular-nums; }
-  th,td { padding:6px 8px; border-bottom:1px solid var(--line); } th:first-child,td:first-child { padding-left:0; }
-  th { font-size:.8rem; color:var(--muted); } th:not(:first-child),td:not(:first-child) { text-align:right; }
-  .bar { display:flex; height:7px; border-radius:8px; overflow:hidden; margin-top:5px; background:#eeede4; }
-  .bar i:nth-child(1){background:#377960} .bar i:nth-child(2){background:#b3663d} .bar i:nth-child(3){background:#dfddcd}
+  th,td { padding:6px; border-bottom:1px solid var(--line); } th:first-child,td:first-child { padding-left:0; }
+  th { font-size:.78rem; color:var(--muted); } th:not(:first-child),td:not(:first-child) { text-align:right; }
+  .bar { display:flex; height:5px; border-radius:8px; overflow:hidden; margin-top:4px; background:#342947; }
+  .bar i:nth-child(1){background:#87d7b5} .bar i:nth-child(2){background:#e99b76} .bar i:nth-child(3){background:#755c98}
+  #feed-error { color:var(--amber); padding:5px 0 10px; }
   [hidden] { display:none !important; }
-  @media(max-width:880px) { .plots { grid-template-columns:1fr; } #summary { margin-left:0; } }
-  @media(max-width:610px) { .deck { grid-template-columns:1fr; } .source { font-size:.72rem; } header { border-radius:12px; } }
+  @media(max-width:1080px) { .stage { grid-template-columns:minmax(0,1.8fr) minmax(235px,1fr); } .intro p { padding:0; } }
+  @media(max-width:800px) { .stage,.plots,.inspection { grid-template-columns:minmax(0,1fr); } #pinhole { height:clamp(275px,61vw,415px); } }
+  @media(max-width:600px) { .brand small { display:none; } .top { min-height:55px; } .source { font-size:.64rem; } #cases,#summary { margin-left:0; } }
+  @media(max-width:360px) { .top { gap:5px; } .source { padding:4px 7px; } }
 </style>
 <main>
-  <header>
-    <div class="top"><span class="brand"><b>ARC</b> / LBW REVIEW</span><span class="source" id="source"></span></div>
-    <h1>The contact window</h1>
-    <p>Follow the ball into contact and compare a ball-only first-contact call with the evidence available to verify it.</p>
-  </header>
+  <header class="top"><div class="brand"><span class="brand-mark" aria-hidden="true"></span>Arc LBW <small>Human in the Loop</small></div><span class="source" id="source"></span></header>
+  <div class="intro">
+    <h1>Contact <span>window</span></h1>
+    <p>See how the ball moves between candidate impacts.</p>
+  </div>
   <div class="controls">
     <label for="delivery">Delivery</label><select id="delivery"></select>
     <button id="prev" type="button" aria-label="Previous delivery">←</button>
@@ -73,57 +101,63 @@
   </div>
   <p id="feed-error" role="status" hidden></p>
   <div id="delivery-panels" hidden>
-  <section class="deck" aria-label="Model comparison">
-    <article class="card">
-      <div class="card-head"><h2>Generalised · Arc classifier</h2><span class="call" id="general-call"></span></div>
-      <p class="desc">Frozen seven-input model · 0.65 threshold in either direction</p>
-      <div class="score"><div class="band" aria-hidden="true"><div id="score-pin"></div></div>
-        <div class="key"><span>Pad first</span><span>Abstain</span><span>Bat first</span></div></div>
-      <p class="foot" id="score"></p>
+  <section class="stage" aria-label="Pinhole camera and shot review">
+    <article class="camera-card card">
+      <div class="camera-head card-head"><h2>Pinhole camera</h2><label class="foot" for="camera-view">View <select id="camera-view"></select></label></div>
+      <canvas id="pinhole" role="img" aria-label="Selected delivery projected into the pinhole camera image plane"></canvas>
+      <div class="camera-footer">
+        <div class="camera-controls" id="camera-tools">
+          <button id="play-camera" type="button">Play</button>
+          <button id="camera-end" type="button">Bowler’s end</button>
+          <button id="camera-side" type="button">Side-on</button>
+          <label class="foot"><span>Angle</span><input id="camera-angle" type="range" min="-180" max="180" value="90"><output id="camera-angle-label" for="camera-angle">90°</output></label>
+          <label id="camera-close-option" class="foot"><input id="camera-close" type="checkbox"> Contact close-up</label>
+        </div>
+        <div class="camera-controls">
+          <label class="foot" id="camera-scrub"><span>Flight time</span><input id="camera-time" type="range" min="0" max="0"><output id="camera-time-label" for="camera-time"></output></label>
+          <span class="foot" id="camera-note"></span>
+        </div>
+        <p class="foot" id="camera-delta" hidden></p>
+      </div>
     </article>
-    <article class="card">
-      <div class="card-head"><h2>Specialised · Impact evidence</h2><span class="call" id="special-call"></span></div>
-      <p class="desc">Clipping-aware first rises + DSCM motion · surface requires verified geometry</p>
-      <div id="special-metrics"></div><p class="foot" id="geometry"></p>
-    </article>
+    <aside class="review card" aria-labelledby="review-title">
+      <h2 id="review-title">Review this shot</h2>
+      <div class="events" id="events" aria-label="Clipping-aware candidate details"></div>
+      <p class="foot" id="event-description"></p>
+      <p id="case-note" hidden></p>
+      <div class="model-results" aria-label="Model comparison">
+        <div class="model-result">
+          <div class="card-head"><h3>Specialised</h3><span class="call" id="special-call"></span></div>
+          <div id="special-metrics"></div><p class="foot" id="geometry"></p>
+        </div>
+        <div class="model-result">
+          <div class="card-head"><h3>Generalised</h3><span class="call" id="general-call"></span></div>
+          <p class="desc">Arc classifier · 0.65 decision threshold</p>
+          <div class="score"><div class="band" aria-hidden="true"><div id="score-pin"></div></div>
+            <div class="key"><span>Pad first</span><span>Abstain</span><span>Bat first</span></div></div>
+          <p class="foot" id="score"></p>
+        </div>
+      </div>
+    </aside>
   </section>
   <section class="plots" aria-label="Delivery evidence">
     <article class="card">
       <div class="card-head"><h2>Specialised model · Acceleration</h2><span class="foot">±50 ms around Arc contact</span></div>
       <canvas id="waveform" role="img" aria-label="Acceleration magnitude with clipped samples and candidate first-rise intervals"></canvas>
-      <div class="legend" aria-hidden="true"><span style="--swatch:#286449">Raw magnitude</span><span style="--swatch:#a35224">Near-rail sample</span><span style="--swatch:#d6a274">Candidate onset interval</span></div>
+      <div class="legend" aria-hidden="true"><span style="--swatch:#9de7c1">Raw magnitude</span><span style="--swatch:#ffcb89">Near-rail sample</span><span style="--swatch:#b98ff7">Candidate onset interval</span></div>
       <p class="foot" id="wave-note"></p>
     </article>
     <article class="card">
       <div class="card-head"><h2>Impact timeline</h2><span class="foot">Milliseconds from Arc contact marker</span></div>
       <canvas id="timing" role="img" aria-label="Legacy acceleration rises, clipping-aware rises and supported DSCM movement intervals"></canvas>
-      <div class="events" id="events" aria-label="Clipping-aware candidate details"></div>
-      <p class="foot" id="event-description"></p>
-      <p id="case-note" hidden></p>
     </article>
   </section>
-  <section class="plots" aria-label="Ball flight and pinhole camera">
+  <div class="inspection">
     <article class="card">
       <div class="card-head"><h2>Ball flight</h2><span class="foot">Side view · metres</span></div>
       <canvas id="flight" role="img" aria-label="Measured Arc ball positions by distance and height"></canvas>
       <p class="foot" id="flight-note"></p>
     </article>
-    <article class="card">
-      <div class="card-head"><h2>Pinhole camera</h2><label class="foot" for="camera-view">View <select id="camera-view"></select></label></div>
-      <canvas id="pinhole" role="img" aria-label="Selected delivery projected into the pinhole camera image plane"></canvas>
-      <div class="camera-controls" id="camera-tools">
-        <label class="foot"><span>Angle</span><input id="camera-angle" type="range" min="-180" max="180" value="90"><output id="camera-angle-label">90°</output></label>
-        <button id="camera-end" type="button">Bowler’s end</button>
-        <button id="camera-side" type="button">Side-on</button>
-        <label id="camera-close-option" class="foot"><input id="camera-close" type="checkbox"> Contact close-up</label>
-      </div>
-      <div class="camera-controls">
-        <label class="foot" id="camera-scrub"><span>Flight time</span><input id="camera-time" type="range" min="0" max="0"><output id="camera-time-label"></output></label>
-        <span class="foot" id="camera-note"></span>
-      </div>
-      <p class="foot" id="camera-delta" hidden></p>
-    </article>
-  </section>
   <section class="card" id="evaluation" hidden>
     <h2>What the historical replay showed</h2>
     <p class="desc" id="evaluation-context"></p>
@@ -131,6 +165,7 @@
       <tbody id="outcomes"></tbody></table>
     <p class="foot">The clipping benchmark added 11 candidate rises across 63 other contact windows and returned zero in 58 guarded pre-bounce windows and 36 quiet controls. Independent timing and fresh sessions are still needed to test the agreed error limits.</p>
   </section>
+  </div>
   </div>
   <noscript>This replay needs JavaScript to display the delivery plots.</noscript>
 </main>
@@ -146,11 +181,11 @@ const caseNotes = {
   25:"The first rise aligns with the visible pad strike better than the largest sample on the clipped plateau.",
   46:"Two clipping-aware rises are 16.1 ms apart. The second may continue the first strike; two distinct surfaces are unverified."
 };
-const colours = {paper:"#fffefa", grid:"#e0e4dc", ink:"#233c34", general:"#718980", clip:"#a35224", motion:"#286449"};
+const colours = {paper:"#141219",grid:"#342c40",ink:"#d2c8df",general:"#a299bb",clip:"#ffd398",motion:"#9de7c1"};
 const display = (value, decimals = 1) => Number.isFinite(value) ? value.toFixed(decimals) : "unavailable";
 const deliveryName = row => row.number == null ? row.id : `Delivery ${row.number}`;
 const el = (tag, text) => Object.assign(document.createElement(tag), {textContent:text});
-let selected = 0, selectedEvent = 0;
+let selected = 0, selectedEvent = 0, playback = 0;
 
 function context(id) {
   const canvas = $(id), width = canvas.clientWidth, height = canvas.clientHeight, ratio = window.devicePixelRatio || 1;
@@ -186,7 +221,7 @@ function waveformPlot(row) {
     const [lo,hi]=event.rise_interval_ms, onset=hi-row.contact;
     const start=Math.max(-50,lo===null?onset:lo-row.contact);
     if (onset< -50 || onset>50) return;
-    ctx.fillStyle=i===selectedEvent?"#f0dcbf":"#f7ead6";
+    ctx.fillStyle=i===selectedEvent?"#4a365e":"#30253e";
     ctx.fillRect(x(start),top,Math.max(2,x(onset)-x(start)),bottom-top);
     line(ctx,x(onset),top,x(onset),bottom,colours.clip,i===selectedEvent?2:1);
   });
@@ -203,7 +238,7 @@ function fitPinhole(ctx,width,height,fit) {
   const dx=Math.max(1,Math.max(...u)-left), dy=Math.max(1,Math.max(...v)-top);
   const scale=Math.min((width-44)/dx,(height-53)/dy);
   const x=p=>(width-dx*scale)/2+(p-left)*scale, y=p=>(height-dy*scale)/2+(p-top)*scale;
-  ctx.fillStyle="#edf1eb"; ctx.fillRect(0,0,width,height);
+  ctx.fillStyle="#161320"; ctx.fillRect(0,0,width,height);
   for(const f of fit.frames) {
     const [a,b]=f.observed, [c,d]=f.projected;
     line(ctx,x(a),y(b),x(c),y(d),colours.general,1);
@@ -237,6 +272,34 @@ function riseMarkers(row) {
     return sample>=0 && Math.abs(row.flight[sample][0]-target)<=15 ? [{number:i+1,sample,target}] : [];
   });
 }
+function cameraRange(row) {
+  const closeup=$("camera-close").checked&&row.contact!==null;
+  const offset=row.contact-row.flight_start;
+  return closeup ? [offset-55,offset+55] : [-Infinity,Infinity];
+}
+function stopPlayback() {
+  if(playback) cancelAnimationFrame(playback);
+  playback=0; $("play-camera").textContent="Play";
+}
+function scrubToEnd(row) {
+  $("camera-time").value=nearestPosition(row.flight,cameraRange(row)[1]===Infinity?row.flight.at(-1)?.[0]:cameraRange(row)[1]);
+}
+function playCamera() {
+  if(playback) { stopPlayback(); return; }
+  const row=dataset.rows[selected], points=row.flight, [lo,hi]=cameraRange(row);
+  const start=points.findIndex(p=>p[0]>=lo), end=points.findLastIndex(p=>p[0]<=hi);
+  if(start<0||end<=start) return;
+  $("play-camera").textContent="Pause";
+  const begin=performance.now(), duration=$("camera-close").checked?1750:2600;
+  const tick=now=>{
+    const ratio=Math.min(1,(now-begin)/duration);
+    const t=points[start][0]+(points[end][0]-points[start][0])*ratio;
+    $("camera-time").value=nearestPosition(points,t); pinholePlot(row);
+    if(ratio<1) playback=requestAnimationFrame(tick);
+    else stopPlayback();
+  };
+  playback=requestAnimationFrame(tick);
+}
 function pinholePlot(row) {
   const {ctx,width,height}=context("pinhole");
   const fits=dataset.camera_fits?.[row.id]||[], mode=$("camera-view").value;
@@ -258,8 +321,7 @@ function pinholePlot(row) {
   const project=virtualProjector(angle), pixels=points.map(p=>project(p.slice(1)));
   const rises=riseMarkers(row).filter(r=>pixels[r.sample]);
   const closeup=$("camera-close").checked && row.contact!==null;
-  const markerOffset=row.contact-row.flight_start;
-  const range=closeup ? [markerOffset-55,markerOffset+55] : [-Infinity,Infinity];
+  const range=cameraRange(row);
   const inWindow=(t)=>t>=range[0]&&t<=range[1];
   $("camera-close-option").hidden=row.contact===null;
   const near=pixels.filter((p,i)=>p&&inWindow(points[i][0]));
@@ -272,19 +334,30 @@ function pinholePlot(row) {
   }
   const scale=Math.min(width/spanU,height/spanV), w=spanU*scale, h=spanV*scale;
   const x=u=>(width-w)/2+(u-uMin)*scale, y=v=>(height-h)/2+(v-vMin)*scale;
-  ctx.fillStyle="#132f29"; ctx.fillRect(0,0,width,height);
-  ctx.save(); ctx.beginPath(); ctx.rect(x(uMin),y(vMin),w,h); ctx.clip();
+  const light=ctx.createRadialGradient(width*.52,height*.45,0,width*.55,height*.45,width*.68);
+  light.addColorStop(0,"#251a39"); light.addColorStop(1,"#100c18");
+  ctx.fillStyle=light; ctx.fillRect(0,0,width,height);
+  ctx.save();
   const grid=[];
   for(let i=0;i<=20;i+=2) grid.push([[i,0,-4],[i,0,2]]);
   for(let i=-4;i<=2;i++) grid.push([[0,0,i],[20,0,i]]);
   for(const segment of grid) {
     const [a,b]=segment.map(project);
-    if(a&&b) line(ctx,x(a[0]),y(a[1]),x(b[0]),y(b[1]),"#3a5749");
+    if(a&&b) line(ctx,x(a[0]),y(a[1]),x(b[0]),y(b[1]),"#6d54883e");
+  }
+  for(const z of [-1,1]) {
+    const [a,b]=[[0,0,z],[20,0,z]].map(project);
+    if(a&&b) line(ctx,x(a[0]),y(a[1]),x(b[0]),y(b[1]),"#c49bf960");
   }
   const index=Math.min(points.length-1,Number($("camera-time").value));
+  const firstRise=rises[0]?.target ?? Infinity, lastRise=rises.at(-1)?.target ?? Infinity;
   for(let i=1;i<=index;i++) {
     const a=pixels[i-1], b=pixels[i], t=points[i][0], preceding=points[i-1][0];
-    if(a&&b&&t-preceding<=35&&inWindow(t)&&inWindow(preceding)) line(ctx,x(a[0]),y(a[1]),x(b[0]),y(b[1]),"#a8db83",2);
+    if(a&&b&&t-preceding<=35&&inWindow(t)&&inWindow(preceding)) {
+      const stroke=t<=firstRise?"#bf96ff":t<=lastRise?"#ffcb89":"#9de7c1";
+      line(ctx,x(a[0]),y(a[1]),x(b[0]),y(b[1]),`${stroke}36`,8);
+      line(ctx,x(a[0]),y(a[1]),x(b[0]),y(b[1]),stroke,2.5);
+    }
   }
   if(!closeup) {
     for(const [time,colour,label] of [[row.bounce,"#a8db83","Bounce"],[row.contact,"#ffc387","Arc contact"]]) {
@@ -296,20 +369,28 @@ function pinholePlot(row) {
       }
     }
   }
-  if(pixels[index]&&inWindow(points[index][0])) dot(ctx,x(pixels[index][0]),y(pixels[index][1]),5,"#fff7e1");
+  if(pixels[index]&&inWindow(points[index][0])) {
+    dot(ctx,x(pixels[index][0]),y(pixels[index][1]),9,"#efe0ff38");
+    dot(ctx,x(pixels[index][0]),y(pixels[index][1]),4,"#fff0de");
+  }
   for(const rise of rises) {
     const [u,v]=pixels[rise.sample], active=rise.number===selectedEvent+1;
-    const px=x(u), py=y(v), labelX=px+(rise.number%2? -15:15), labelY=py-13;
-    dot(ctx,px,py,active?5:3,"#ffcf94");
+    const px=x(u), py=y(v), labelX=px+(rise.number%2? -22:22), labelY=py-22;
+    dot(ctx,px,py,active?9:7,"#ffcf9440"); dot(ctx,px,py,4,"#ffcf94");
     line(ctx,px,py,labelX,labelY,"#ffcf94");
-    dot(ctx,labelX,labelY,8,"#ffcf94"); text(ctx,String(rise.number),labelX,labelY+4,"center");
+    dot(ctx,labelX,labelY,10,"#ffcf94");
+    ctx.fillStyle="#221426"; ctx.textAlign="center"; ctx.fillText(String(rise.number),labelX,labelY+4);
   }
   ctx.restore();
+  ctx.font="11px Consolas, monospace";
+  const orientation=angle===0?"BOWLER’S END":Math.abs(angle)===90?"SIDE-ON":Math.abs(angle)===180?"BATTER’S END":`${angle}° FROM BOWLER’S END`;
+  text(ctx,orientation,15,22);
+  text(ctx,closeup?"CONTACT CLOSE-UP":"FULL FLIGHT",width-15,22,"right");
   $("camera-time-label").textContent=`${Math.round(points[index][0])} ms`;
   if(rises.length===2 && rises[0].sample!==rises[1].sample) {
     const [first,second]=rises.map(r=>points[r.sample][3]), delta=second-first;
     $("camera-delta").hidden=false;
-    $("camera-delta").textContent=`Rise ${rises[0].number} → ${rises[1].number} · lateral z ${display(first,2)} → ${display(second,2)} m (Δ ${delta>=0?"+":""}${display(delta,2)} m). Nearest Arc position samples within 15 ms.`;
+    $("camera-delta").textContent=`Rise ${rises[0].number} → ${rises[1].number} · ${Math.round(Math.abs(delta)*100)} cm lateral shift · nearest Arc samples within 15 ms`;
   }
 }
 function flightPlot(row) {
@@ -373,6 +454,7 @@ function showEvents(row) {
     const button=el("button",`Rise ${index+1} · ${display(event.rise_interval_ms[1]-row.contact)} ms`);
     button.type="button"; button.setAttribute("aria-pressed", String(index===selectedEvent));
     button.onclick=()=>{
+      stopPlayback();
       selectedEvent=index;showEvents(row);timeline(row);waveformPlot(row);
       if (row.flight.length && $("camera-view").value==="virtual") {
         const target=event.rise_interval_ms[1]-row.flight_start;
@@ -435,13 +517,15 @@ function update() {
   for(const fit of dataset.camera_fits?.[row.id]||[]) {
     const option=el("option",`${fit.camera} · local fit`); option.value=fit.camera; $("camera-view").append(option);
   }
-  $("camera-time").max=String(Math.max(0,row.flight.length-1)); $("camera-time").value=$("camera-time").max;
+  $("camera-time").max=String(Math.max(0,row.flight.length-1)); scrubToEnd(row);
   draw(row);
 }
 function draw(row) { showEvents(row); flightPlot(row); timeline(row); waveformPlot(row); pinholePlot(row); }
-function select(index, manual=false) {
+function select(index, manual=false, featured=false) {
   if (index<0 || index>=dataset.rows.length) return;
   if (manual) $("follow").checked=false;
+  stopPlayback();
+  if(featured) { $("camera-angle").value="0"; $("camera-close").checked=true; }
   selected=index; selectedEvent=0; update();
 }
 
@@ -479,23 +563,32 @@ function loadDataset(next) {
     }
   }
   const initial=dataset.rows.findIndex(row=>previous?row.id===previous:dataset.historical&&row.number===46);
-  select(next.live&&$("follow").checked?next.rows.length-1:Math.max(0,initial));
+  select(next.live&&$("follow").checked?next.rows.length-1:Math.max(0,initial),false,!previous&&next.historical&&initial>=0);
 }
 $("delivery").onchange=e=>select(Number(e.target.value),true);
 $("prev").onclick=()=>select(selected-1,true);
 $("next").onclick=()=>select(selected+1,true);
 $("follow").onchange=()=>{if($("follow").checked) select(dataset.rows.length-1);};
 for (const [id,event] of [["camera-view","change"],["camera-time","input"],["camera-angle","input"],["camera-close","change"]]) {
-  $(id).addEventListener(event,()=>pinholePlot(dataset.rows[selected]));
+  $(id).addEventListener(event,()=>{
+    if(id!=="camera-angle") stopPlayback();
+    if(id==="camera-close") scrubToEnd(dataset.rows[selected]);
+    pinholePlot(dataset.rows[selected]);
+  });
 }
+$("play-camera").onclick=playCamera;
 $("camera-end").onclick=()=>{
+  stopPlayback();
   const row=dataset.rows[selected];
   $("camera-angle").value="0";
   $("camera-close").checked=riseMarkers(row).length>=2;
+  scrubToEnd(row);
   pinholePlot(row);
 };
 $("camera-side").onclick=()=>{
+  stopPlayback();
   $("camera-angle").value="90"; $("camera-close").checked=false;
+  scrubToEnd(dataset.rows[selected]);
   pinholePlot(dataset.rows[selected]);
 };
 window.addEventListener("resize",()=>{if(dataset.rows[selected])draw(dataset.rows[selected]);});
